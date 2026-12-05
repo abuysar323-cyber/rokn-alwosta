@@ -298,6 +298,14 @@ def render_portal(admin: bool = False):
         # The customer landing page has no visible staff login links.
         html = re.sub(r'<button class="btn btn-primary btn-sm" onclick="openAdminSection\(\)">\s*الإدارة\s*</button>', '', html, count=1)
         html = re.sub(r'<button type="button" onclick="openAdminSection\(\)">الإدارة</button>', '', html, count=1)
+    html = html.replace('width=device-width, initial-scale=1.0', 'width=device-width, initial-scale=1.0, user-scalable=yes, maximum-scale=5.0',1)
+    if not admin:
+        html = html.replace("</head>", '<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#851f20"><style>:root{--ink-primary:#111827}</style></head>',1)
+        schema={"@context":"https://schema.org","@type":"LocalBusiness","name":"شركة ركن الوسطى للخدمات والطباعة الرقمية","address":{"@type":"PostalAddress","addressLocality":"Riyadh","addressCountry":"SA"},"url":PUBLIC_BASE}
+        html=html.replace("</head>",'<script type="application/ld+json">'+json.dumps(schema,ensure_ascii=False)+'</script></head>',1)
+    html=html.replace('location.pathname!=="/admin"','!location.pathname.startsWith("/admin")').replace('location.pathname === "/admin"','location.pathname.startsWith("/admin")')
+    html=html.replace('categoryLabel: catMap[cat],','categoryLabel: document.getElementById("adm-srv-cat").selectedOptions[0].textContent,',1)
+    html=html.replace("</body>",'<script src="/portal-config.js"></script></body>',1)
     return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
 
@@ -729,3 +737,152 @@ async def save_team(request:Request):
         c.execute('DELETE FROM team_sessions WHERE email=?',(email,))
         row=c.execute('SELECT body FROM app_state WHERE id=1').fetchone();state=json.loads(row['body']) if row else empty_state();state.setdefault('auditLogs',[]).insert(0,{'time':datetime.now(timezone.utc).isoformat(),'actor':a['email'],'action':'Team account updated '+email});c.execute('INSERT INTO app_state VALUES(1,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body',(json.dumps(state,ensure_ascii=False),))
     return {'ok':True}
+
+# RC2: additive catalog directory and installable preview.
+from fastapi.responses import Response, PlainTextResponse
+from xml.sax.saxutils import escape as xml_escape
+
+PUBLIC_BASE = "https://web-preview-f26ff92c.up.railway.app"
+CATEGORY_DEFAULTS = [
+    {"id":"printing","ar":"الطباعة الرقمية","en":"Digital printing"},
+    {"id":"student","ar":"الخدمات الطلابية","en":"Student services"},
+    {"id":"government","ar":"الخدمات العامة والحكومية","en":"Public and government services"},
+    {"id":"justice","ar":"منصة ناجز والخدمات العدلية","en":"Najiz and justice services"},
+    {"id":"business","ar":"خدمات الأعمال والسجلات التجارية","en":"Business and commercial registration"},
+    {"id":"community","ar":"خدمات المجتمع والأعمال","en":"Community and business services"},
+    {"id":"individuals","ar":"خدمات الأفراد والمنشآت","en":"Individual and enterprise services"},
+]
+with db() as con:
+    con.execute("CREATE TABLE IF NOT EXISTS portal_config (id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL)")
+
+def portal_config():
+    with db() as con:
+        row = con.execute("SELECT body FROM portal_config WHERE id=1").fetchone()
+    return json.loads(row["body"]) if row else {"categories": CATEGORY_DEFAULTS, "status_ar":"","status_en":"","hours_ar":"","hours_en":""}
+
+@app.get("/api/portal-config")
+def public_portal_config():
+    return portal_config()
+
+@app.put("/api/admin/portal-config")
+async def save_portal_config(request: Request):
+    require_admin(request)
+    body = await request.json()
+    if not isinstance(body, dict):
+        raise HTTPException(422, "Invalid configuration")
+    cats = body.get("categories")
+    if not isinstance(cats,list) or not 1 <= len(cats) <= 80:
+        raise HTTPException(422,"Invalid categories")
+    clean=[]
+    ids=set()
+    for item in cats:
+        if not isinstance(item,dict):
+            raise HTTPException(422,"Invalid category")
+        key=item.get("id","")
+        if not isinstance(key,str) or not re.fullmatch(r"[a-z][a-z0-9-]{0,39}",key) or key in ids:
+            raise HTTPException(422,"Invalid or duplicate category ID")
+        ids.add(key)
+        for lang in ("ar","en"):
+            if not isinstance(item.get(lang),str):
+                raise HTTPException(422,"Both languages required")
+        clean.append({"id":key,"ar":safe_text(item["ar"],"Arabic",120),"en":safe_text(item["en"],"English",120)})
+    required={x["id"] for x in CATEGORY_DEFAULTS}
+    # Keep stable identifiers referenced by the existing order routing and catalog.
+    if not required <= ids:
+        raise HTTPException(422,"Core categories must remain")
+    result={"categories":clean}
+    for k in ("status_ar","status_en","hours_ar","hours_en"):
+        v=body.get(k,"")
+        if not isinstance(v,str) or len(v)>240:
+            raise HTTPException(422,"Invalid text")
+        result[k]=v.strip()
+    with db() as con:
+        con.execute("INSERT INTO portal_config VALUES(1,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body",(json.dumps(result,ensure_ascii=False),))
+    return result
+
+@app.get("/api/bot-directory")
+def bot_directory():
+    config=portal_config()
+    catalog_data=catalog().get("catalog") or {}
+    services=catalog_data.get("services",[])
+    settings=catalog_data.get("settings",{})
+    # Publish only contacts already designated for public departmental enquiries.
+    contacts=settings.get("departmentContacts",{})
+    support={k:settings[k] for k in ("supportPhone","whatsapp") if settings.get(k)}
+    support.update({"hours_ar":config.get("hours_ar",""),"hours_en":config.get("hours_en","")})
+    lines=["شركة ركن الوسطى للخدمات والطباعة الرقمية — الرياض","الأسعار تمثل أتعاب الخدمة ولا تشمل الرسوم الحكومية"]
+    for c in config["categories"]:
+        lines.append(c["ar"]+" / "+c["en"])
+        lines.extend("- "+str(s.get("title",""))+" — "+str(s.get("price") or "عرض سعر") for s in services if s.get("category")==c["id"])
+    return {"name":"شركة ركن الوسطى للخدمات والطباعة الرقمية","city":"Riyadh","categories":config["categories"],"services":services,"contacts":contacts,"customerService":support,"text":"\n".join(lines),"liveCheckout":False}
+
+@app.get("/robots.txt")
+def robots():
+    return PlainTextResponse("User-agent: *\nDisallow: /\nSitemap: "+PUBLIC_BASE+"/sitemap.xml\n")
+
+@app.get("/sitemap.xml")
+def sitemap():
+    return Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+xml_escape(PUBLIC_BASE+"/")+'</loc></url></urlset>',media_type="application/xml")
+
+@app.get("/manifest.json")
+def manifest():
+    return JSONResponse({"id":"/","name":"شركة ركن الوسطى للخدمات والطباعة الرقمية","short_name":"ركن الوسطى","lang":"ar","dir":"rtl","start_url":"/","scope":"/","display":"standalone","background_color":"#ffffff","theme_color":"#851f20","icons":[{"src":"/portal-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]},media_type="application/manifest+json")
+
+@app.get("/portal-icon.svg")
+def portal_icon():
+    return Response('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#851f20"/><text x="256" y="330" font-family="Arial,sans-serif" font-size="260" text-anchor="middle" fill="white">ر</text></svg>',media_type="image/svg+xml")
+
+@app.get("/sw.js")
+def service_worker():
+    # Network-only: never cache private pages, sessions, orders or attachments.
+    return Response("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',()=>{});",media_type="application/javascript",headers={"Cache-Control":"no-store"})
+
+@app.get("/admin/categories")
+def categories_page():
+    return render_portal(admin=True)
+
+@app.get("/track")
+def tracking_page():
+    return render_portal()
+
+@app.get("/portal-config.js")
+def portal_config_script():
+    return Response(PORTAL_CONFIG_JS,media_type="application/javascript",headers={"Cache-Control":"no-store"})
+
+PORTAL_CONFIG_JS = r"""
+(async()=>{
+const admin=location.pathname.startsWith('/admin');
+const el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n};
+let config;try{config=await apiRequest('/api/portal-config')}catch(e){return}
+function refreshCategories(){
+ const cats=config.categories;
+ const tabs=document.getElementById('category-tabs');
+ if(tabs){tabs.replaceChildren();for(const c of [{id:'all',ar:'كل الخدمات'},...cats]){const b=el('button',c.ar);b.className='filter-tab'+(activeCategory===c.id?' active':'');b.onclick=()=>setCategoryFilter(c.id,b);tabs.append(b)}}
+ const sel=document.getElementById('adm-srv-cat');if(sel){const prior=sel.value;sel.replaceChildren(...cats.map(c=>new Option(c.ar,c.id)));if(cats.some(c=>c.id===prior))sel.value=prior}
+}
+refreshCategories();
+const notice=document.getElementById('catalog-notice');if(notice){const p=el('p','الأسعار تمثل أتعاب الخدمة ولا تشمل الرسوم الحكومية');p.className='notice-banner';notice.after(p)}
+if(!admin){
+ const status=document.querySelector('.runtime-notice');if(status&&config.status_ar)status.textContent=config.status_ar;
+ const contact=document.getElementById('contact-section');if(contact&&config.hours_ar)contact.prepend(el('p','ساعات العمل: '+config.hours_ar));
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+ if(location.pathname==='/track')document.getElementById('tracking-section')?.scrollIntoView();
+ return;
+}
+const dash=document.getElementById('admin-dashboard-box');if(!dash)return;
+const panel=el('section');panel.className='panel-card';panel.style.margin='16px 0';panel.hidden=true;
+const toggle=el('button','إدارة الأقسام وشريط الحالة');toggle.className='btn btn-outline btn-sm';toggle.type='button';toggle.onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden)panel.scrollIntoView({block:'nearest'})};dash.prepend(toggle,panel);
+function draw(){
+ panel.replaceChildren(el('h3','الأقسام وشريط الحالة'));
+ const rows=el('div');panel.append(rows);
+ const addRow=c=>{const row=el('div');row.className='form-grid-3';for(const k of ['id','ar','en']){const input=el('input');input.className='form-control';input.value=c[k]||'';input.placeholder={id:'category-id',ar:'العربية',en:'English'}[k];input.setAttribute('aria-label',input.placeholder);input.dataset.key=k;if(k==='id'&&c.id)input.readOnly=true;row.append(input)}rows.append(row)};
+ config.categories.forEach(addRow);
+ const add=el('button','إضافة قسم');add.type='button';add.className='btn btn-outline btn-sm';add.onclick=()=>addRow({});panel.append(add);
+ const fields={};for(const [k,label] of Object.entries({status_ar:'شريط الحالة بالعربية',status_en:'Status in English',hours_ar:'ساعات العمل بالعربية',hours_en:'Working hours in English'})){const l=el('label',label);const input=el('input');input.className='form-control';input.value=config[k]||'';l.append(input);panel.append(l);fields[k]=input}
+ const save=el('button','حفظ على الخادم');save.type='button';save.className='btn btn-primary';save.onclick=async()=>{try{const payload={categories:[...rows.children].map(row=>Object.fromEntries([...row.querySelectorAll('input')].map(i=>[i.dataset.key,i.value.trim()])))};for(const k in fields)payload[k]=fields[k].value;config=await apiRequest('/api/admin/portal-config',{method:'PUT',body:JSON.stringify(payload)});refreshCategories();draw();showToast('تم الحفظ على الخادم')}catch(e){showToast(e.message)}};panel.append(save);
+}
+draw();
+if(location.pathname==='/admin/categories')panel.hidden=false;
+const sync=()=>{const owner=state.adminSession?.role==='owner';toggle.hidden=!owner;if(!owner)panel.hidden=true};sync();new MutationObserver(sync).observe(dash,{attributes:true,attributeFilter:['style']});
+})();
+"""
