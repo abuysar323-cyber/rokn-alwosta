@@ -1,0 +1,702 @@
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import sqlite3
+import time
+import subprocess
+import zipfile
+import io
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+from contextlib import contextmanager
+from dotenv import load_dotenv
+
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from starlette.middleware.sessions import SessionMiddleware
+
+
+ROOT = Path(__file__).resolve().parent
+load_dotenv(ROOT / ".env")
+DATA_DIR = Path(os.environ.get("RUKN_DATA_DIR", ROOT / "data")).resolve()
+UPLOAD_DIR = DATA_DIR / "private_uploads"
+DB_PATH = DATA_DIR / "rukn.sqlite3"
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+APP_ENV = os.environ.get("APP_ENV", "development").lower()
+RELEASE_VERSION = "2026.12.04-rc1"
+IS_PRODUCTION = APP_ENV == "production"
+SECRET_KEY = os.environ.get("SESSION_SECRET", "")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "").strip().lower()
+ENABLE_LIVE_CHECKOUT = False  # Release gate: external integrations and security approval outstanding.
+ALLOW_TEST_ORDERS = os.environ.get("ALLOW_TEST_ORDERS", "0") == "1" and not IS_PRODUCTION
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+ALLOWED_UPLOADS = {".pdf", ".doc", ".docx", ".png", ".jpg", ".jpeg"}
+MIME_BY_EXT = {
+    ".pdf": {"application/pdf"},
+    ".doc": {"application/msword", "application/octet-stream"},
+    ".docx": {"application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/zip", "application/octet-stream"},
+    ".png": {"image/png"},
+    ".jpg": {"image/jpeg"},
+    ".jpeg": {"image/jpeg"},
+}
+
+app = FastAPI(title="Rukn Alwasata", docs_url=None, redoc_url=None, openapi_url=None)
+if not SECRET_KEY:
+    # Development-only key. Production startup is rejected below.
+    SECRET_KEY = secrets.token_urlsafe(48)
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=SECRET_KEY,
+    session_cookie="rukn_session",
+    max_age=8 * 60 * 60,
+    same_site="strict",
+    https_only=IS_PRODUCTION,
+)
+
+
+@contextmanager
+def db():
+    con = sqlite3.connect(DB_PATH, timeout=15)
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA foreign_keys=ON")
+    try:
+        yield con
+        con.commit()
+    except Exception:
+        con.rollback()
+        raise
+    finally:
+        con.close()
+
+
+with db() as con:
+    con.execute("PRAGMA journal_mode=WAL")
+    con.execute("CREATE TABLE IF NOT EXISTS app_state (id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL)")
+    con.execute("CREATE TABLE IF NOT EXISTS rate_hits (bucket TEXT NOT NULL, ip_hash TEXT NOT NULL, ts INTEGER NOT NULL)")
+    con.execute("CREATE INDEX IF NOT EXISTS rate_hits_lookup ON rate_hits(bucket,ip_hash,ts)")
+    con.execute("CREATE INDEX IF NOT EXISTS rate_hits_expiry ON rate_hits(ts)")
+
+
+def get_state() -> dict[str, Any] | None:
+    with db() as con:
+        row = con.execute("SELECT body FROM app_state WHERE id=1").fetchone()
+    return json.loads(row["body"]) if row else None
+
+
+def auth_version():
+    return hmac.new(SECRET_KEY.encode(), (ADMIN_EMAIL+"\0"+ADMIN_PASSWORD).encode(), hashlib.sha256).hexdigest()
+
+PERMS = {"orders_assigned", "orders_all", "quote", "status", "assign", "notes", "documents", "staff_manage"}
+DEPTS = {"printing", "student", "government", "stationery"}
+with db() as con:
+    con.execute("CREATE TABLE IF NOT EXISTS team (email TEXT PRIMARY KEY, name TEXT NOT NULL, password TEXT NOT NULL, role TEXT NOT NULL, perms TEXT NOT NULL, department TEXT NOT NULL, phone TEXT NOT NULL, active INTEGER NOT NULL, version TEXT NOT NULL)")
+    con.execute("CREATE TABLE IF NOT EXISTS team_sessions (id TEXT PRIMARY KEY, email TEXT NOT NULL, expires INTEGER NOT NULL)")
+
+with db() as con:
+    con.execute("CREATE TABLE IF NOT EXISTS customers (id TEXT PRIMARY KEY, login TEXT UNIQUE NOT NULL, password TEXT NOT NULL, created INTEGER NOT NULL)")
+    con.execute("CREATE TABLE IF NOT EXISTS customer_sessions (id TEXT PRIMARY KEY, customer_id TEXT NOT NULL REFERENCES customers(id), expires INTEGER NOT NULL)")
+
+def password_hash(password, salt=None):
+    salt = salt or secrets.token_hex(16)
+    return salt + ':' + hashlib.pbkdf2_hmac('sha256',password.encode(),bytes.fromhex(salt),600000).hex()
+
+def team_public(row):
+    return {**{k:row[k] for k in ('email','name','role','department','phone','active')},'permissions':json.loads(row['perms'])}
+
+def actor(request, con=None):
+    if request.session.get('admin')=='owner' and request.session.get('auth_version')==auth_version():
+        return {'email':ADMIN_EMAIL,'name':'مالك النظام','role':'owner','permissions':sorted(PERMS)}
+    if con is None:
+        with db() as c:return actor(request,c)
+    row=con.execute('SELECT team.* FROM team JOIN team_sessions USING(email) WHERE team_sessions.id=? AND expires>? AND active=1',(request.session.get('team_session',''),int(time.time()))).fetchone()
+    if not row:raise HTTPException(401,'يلزم تسجيل الدخول للإدارة.')
+    return team_public(row)
+
+def permits(a,p):return a['role']=='owner' or p in a['permissions']
+def order_visible(a,o):return permits(a,'orders_all') or (permits(a,'orders_assigned') and o.get('assignedTo')==a['email'])
+def require_admin(request: Request) -> None:
+    if request.session.get("admin") != "owner" or request.session.get("auth_version") != auth_version():
+        raise HTTPException(status_code=401, detail="يلزم تسجيل الدخول للإدارة.")
+
+
+def verify_origin(request: Request) -> None:
+    origin = request.headers.get("origin")
+    if request.headers.get("sec-fetch-site") in {"cross-site", "same-site"}:
+        raise HTTPException(status_code=403, detail="مصدر الطلب غير مسموح.")
+    if origin:
+        # Same-origin only. Keep the site and API on the same host.
+        from urllib.parse import urlsplit
+        parsed = urlsplit(origin)
+        if parsed.netloc.lower() != request.url.netloc.lower():
+            raise HTTPException(status_code=403, detail="مصدر الطلب غير مسموح.")
+
+
+def rate_limit(request: Request, bucket: str, limit: int, window_seconds: int) -> None:
+    ip = request.client.host if request.client else "unknown"
+    ip_hash = hashlib.sha256(("rukn-rate:" + ip).encode()).hexdigest()
+    now = int(time.time())
+    with db() as con:
+        con.execute("BEGIN IMMEDIATE")
+        con.execute("DELETE FROM rate_hits WHERE ts < ?", (now - 86400,))
+        count = con.execute(
+            "SELECT COUNT(*) AS n FROM rate_hits WHERE bucket=? AND ip_hash=? AND ts>=?",
+            (bucket, ip_hash, now - window_seconds),
+        ).fetchone()["n"]
+        if count >= limit:
+            raise HTTPException(status_code=429, detail="وصلت إلى حد الإرسال المؤقت. حاول لاحقًا.")
+        con.execute("INSERT INTO rate_hits(bucket,ip_hash,ts) VALUES(?,?,?)", (bucket, ip_hash, now))
+
+
+def safe_text(value: str, name: str, max_length: int) -> str:
+    cleaned = value.strip()
+    if not cleaned or len(cleaned) > max_length:
+        raise HTTPException(status_code=422, detail=f"تحقق من حقل {name}.")
+    return cleaned
+
+
+def normalize_phone(value: str) -> str:
+    digits = "٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹"
+    western = "01234567890123456789"
+    value = value.translate(str.maketrans(digits, western))
+    phone = re.sub(r"[\s()-]", "", value)
+    if not re.fullmatch(r"(?:\+?966|0)?5\d{8}", phone):
+        raise HTTPException(status_code=422, detail="أدخل رقم جوال سعودي صحيحًا.")
+    if phone.startswith("+966"):
+        phone = "0" + phone[4:]
+    elif phone.startswith("966"):
+        phone = "0" + phone[3:]
+    elif phone.startswith("5"):
+        phone = "0" + phone
+    return phone
+
+
+def empty_state() -> dict[str, Any]:
+    return {"settings": {}, "calcRates": {}, "services": [], "cart": [], "orders": [], "staff": [], "auditLogs": [], "inquiries": [], "adminSession": None}
+
+
+def update_state(mutator) -> dict[str, Any]:
+    with db() as con:
+        con.execute("BEGIN IMMEDIATE")
+        row = con.execute("SELECT body FROM app_state WHERE id=1").fetchone()
+        state = json.loads(row["body"]) if row else empty_state()
+        mutator(state)
+        body = json.dumps(state, ensure_ascii=False, separators=(",", ":"))
+        con.execute("INSERT INTO app_state(id,body) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body", (body,))
+    return state
+
+
+def find_order(state: dict[str, Any], ref: str, mobile: str) -> dict[str, Any] | None:
+    normalized_ref = ref.strip().upper()
+    return next((o for o in state.get("orders", []) if str(o.get("ref", "")).upper() == normalized_ref and o.get("mobile") == mobile), None)
+
+
+def public_order(order: dict[str, Any]) -> dict[str, Any]:
+    allowed = ("ref", "servicesSummary", "status", "priceQuote", "turnaround", "customerNote", "priceApproved", "approvedAt", "createdAt", "quoteVersion", "department", "paymentPreference", "paymentStatus")
+    return {key: order.get(key) for key in allowed}
+
+
+def validate_upload(upload: UploadFile | None) -> tuple[str | None, str | None]:
+    if upload is None or not upload.filename:
+        return None, None
+    suffix = Path(upload.filename).suffix.lower()
+    if suffix not in ALLOWED_UPLOADS:
+        raise HTTPException(status_code=415, detail="صيغة المرفق غير مسموحة.")
+    if upload.content_type not in MIME_BY_EXT[suffix]:
+        raise HTTPException(status_code=415, detail="نوع الملف لا يطابق امتداده.")
+    content = upload.file.read(MAX_UPLOAD_BYTES + 1)
+    if not content or len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="حجم المرفق يجب ألا يتجاوز 20MB.")
+    signatures = {
+        ".pdf": content.startswith(b"%PDF-"),
+        ".png": content.startswith(b"\x89PNG\r\n\x1a\n"),
+        ".jpg": content.startswith(b"\xff\xd8\xff"),
+        ".jpeg": content.startswith(b"\xff\xd8\xff"),
+        ".doc": content.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"),
+        ".docx": content.startswith(b"PK\x03\x04"),
+    }
+    if not signatures[suffix]:
+        raise HTTPException(status_code=415, detail="تعذر التحقق من محتوى الملف.")
+    if suffix == ".docx":
+        try:
+            with zipfile.ZipFile(io.BytesIO(content)) as z:
+                entries = z.infolist()
+                names = {x.filename for x in entries}
+                if len(entries)>2000 or sum(x.file_size for x in entries)>100*1024*1024 or not {"[Content_Types].xml","word/document.xml"} <= names or any("vbaproject" in n.lower() or n.startswith("/") or ".." in n.split("/") for n in names):
+                    raise ValueError("unsafe archive")
+        except (zipfile.BadZipFile, ValueError):
+            raise HTTPException(415, "ملف Word غير صالح أو غير مسموح.")
+    if IS_PRODUCTION:
+        raise HTTPException(503, "رفع ملفات العملاء معطل حتى اعتماد فحص الملفات والتخزين.")
+    file_id = uuid4().hex
+    dest = UPLOAD_DIR / file_id
+    dest.write_bytes(content)
+    display_name = Path(upload.filename.replace("\\", "/")).name
+    display_name = "".join(ch for ch in display_name if ord(ch) >= 32 and ord(ch) != 127)[:180] or "attachment"
+    return file_id, display_name
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    if IS_PRODUCTION and (len(os.environ.get("SESSION_SECRET", "")) < 32 or len(ADMIN_PASSWORD) < 16 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", ADMIN_EMAIL)):
+        return JSONResponse({"detail": "إعدادات الخادم السرية غير مكتملة."}, status_code=503)
+    raw_length = request.headers.get("content-length")
+    if raw_length and raw_length.isdigit() and int(raw_length) > MAX_UPLOAD_BYTES + 2 * 1024 * 1024:
+        return JSONResponse({"detail": "حجم الطلب أكبر من الحد المسموح."}, status_code=413)
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        try:
+            verify_origin(request)
+        except HTTPException as exc:
+            return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if IS_PRODUCTION:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://wa.me"
+    if request.url.path.startswith("/api/") or request.url.path == "/admin":
+        response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return response
+
+
+@app.get("/", response_class=HTMLResponse)
+def home():
+    return FileResponse(ROOT / "index.html", media_type="text/html")
+
+
+@app.get("/admin", response_class=HTMLResponse)
+def admin_page():
+    return FileResponse(ROOT / "index.html", media_type="text/html")
+
+@app.get("/api/catalog")
+def catalog():
+    state = get_state()
+    if not state:
+        return {"catalog": None, "testOrders": ALLOW_TEST_ORDERS, "liveCheckout": False}
+    settings = state.get("settings", {})
+    allowed = {k: settings[k] for k in ("brandName","brandSub","copyright","whatsapp","supportPhone","catalogNotice","departmentContacts") if k in settings}
+    if "departmentContacts" in allowed:
+        contacts={}
+        with db() as c:
+            for k,v in allowed['departmentContacts'].items():
+                row=c.execute('SELECT * FROM team WHERE email=? AND department=? AND active=1',(v.get('employeeEmail',''),k)).fetchone()
+                if row and 'orders_assigned' in json.loads(row['perms']) and row['phone']:contacts[k]={'phone':row['phone'],'name':row['name']}
+                else:contacts[k]={}
+        allowed['departmentContacts']=contacts
+    return {"catalog": {"settings": allowed, "calcRates": state.get("calcRates", {}), "services": [{k:v for k,v in x.items() if k in {"id","category","categoryLabel","domain","title","desc","prep","price","turnaround","enabled","isCalculatorTrigger","title_en","desc_en"}} for x in state.get("services", []) if x.get("enabled") is True]}, "testOrders": ALLOW_TEST_ORDERS, "liveCheckout": False}
+
+def customer_actor(request, con):
+    return con.execute('SELECT customers.id,login FROM customers JOIN customer_sessions ON customers.id=customer_sessions.customer_id WHERE customer_sessions.id=? AND expires>?',(request.session.get('customer_session',''),int(time.time()))).fetchone()
+
+def customer_login_value(value):
+    v=str(value).strip().lower()
+    if '@' in v:
+        if len(v)>254 or not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+',v):raise HTTPException(422,'Invalid email')
+        return v
+    return normalize_phone(v)
+
+@app.get('/account')
+def account_page():return FileResponse(ROOT/'account.html',media_type='text/html')
+
+@app.get('/account.js')
+def account_script():return FileResponse(ROOT/'account.js',media_type='application/javascript')
+
+@app.post('/api/customer/register')
+@app.post('/api/customer/login')
+async def customer_login(request:Request):
+    if not ALLOW_TEST_ORDERS:raise HTTPException(503,'Test accounts disabled')
+    rate_limit(request,'customer-auth',12,900)
+    body=await request.json();login=customer_login_value(body.get('login',''));pw=body.get('password','')
+    if not isinstance(pw,str) or not 12<=len(pw)<=256:raise HTTPException(422,'Password: 12–256 characters')
+    register=request.url.path.endswith('/register')
+    with db() as c:
+        c.execute('BEGIN IMMEDIATE');row=c.execute('SELECT * FROM customers WHERE login=?',(login,)).fetchone()
+        if register:
+            if body.get('consent') is not True:raise HTTPException(422,'Test consent required')
+            if row:raise HTTPException(409,'Account unavailable')
+            cid=secrets.token_hex(16);c.execute('INSERT INTO customers VALUES(?,?,?,?)',(cid,login,password_hash(pw),int(time.time())))
+        else:
+            stored=row['password'] if row else password_hash('dummy','0'*32)
+            if not hmac.compare_digest(password_hash(pw,stored.split(':')[0]),stored) or not row:raise HTTPException(401,'Invalid credentials')
+            cid=row['id']
+        c.execute('DELETE FROM customer_sessions WHERE expires<=? OR id=?',(int(time.time()),request.session.get('customer_session','')))
+        token=secrets.token_urlsafe(32);c.execute('INSERT INTO customer_sessions VALUES(?,?,?)',(token,cid,int(time.time())+28800));request.session['customer_session']=token
+    return {'ok':True,'verified':False}
+
+@app.get('/api/customer/session')
+def customer_session(request:Request):
+    with db() as c:row=customer_actor(request,c)
+    if not row:raise HTTPException(401,'Sign in required')
+    return {'login':row['login'],'verified':False,'orders':[public_order(o) for o in (get_state() or empty_state()).get('orders',[]) if o.get('customerId')==row['id']]}
+
+@app.post('/api/customer/logout')
+def customer_logout(request:Request):
+    with db() as c:c.execute('DELETE FROM customer_sessions WHERE id=?',(request.session.pop('customer_session',''),))
+    return {'ok':True}
+
+def cart_estimate(items,state):
+    if not isinstance(items,list) or len(items)>30:raise HTTPException(422,'Invalid cart')
+    rates=state.get('calcRates',{});total=Decimal(0);unknown=0;result=[]
+    for item in items:
+        if not isinstance(item,dict):raise HTTPException(422,'Invalid item')
+        amount=None
+        if item.get('kind')=='print':
+            size,color,sides,finish,mode=(item.get(k) for k in ('size','color','sides','finishing','finishMode'))
+            pages,copies=item.get('pages'),item.get('copies')
+            if size not in ('A3','A4','A5') or color not in ('bw','color') or sides not in ('single','double') or finish not in ('none','thermal','spiral','staple','punch') or mode not in ('per_copy','per_batch') or type(pages)!=int or type(copies)!=int or not 1<=pages<=10000 or not 1<=copies<=1000:raise HTTPException(422,'Invalid print options')
+            try:
+                rate=Decimal(str(rates[size+'_'+color]));factor=Decimal(str(rates['doubleDiscount'])) if sides=='double' else Decimal(1);fee=Decimal(0) if finish=='none' else Decimal(str(rates['finishing'][finish]));amount=(rate*pages*copies*factor+fee*(copies if mode=='per_copy' else 1)).quantize(Decimal('.01'),rounding=ROUND_HALF_UP)
+            except (KeyError,InvalidOperation,TypeError,ValueError):amount=None
+        elif item.get('kind')=='service':
+            srv=next((x for x in state.get('services',[]) if x.get('id')==item.get('id') and x.get('enabled') is True),None)
+            if not srv:raise HTTPException(422,'Service unavailable')
+            try:amount=Decimal(str(srv.get('price',''))).quantize(Decimal('.01'),rounding=ROUND_HALF_UP)
+            except (InvalidOperation,ValueError):amount=None
+        else:raise HTTPException(422,'Unknown item type')
+        if amount is not None and (not amount.is_finite() or amount<0 or amount>1000000):raise HTTPException(422,'Invalid amount')
+        if amount is None:unknown+=1
+        else:total+=amount
+        result.append({'amount':str(amount) if amount is not None else None})
+    return {'items':result,'knownSubtotal':str(total.quantize(Decimal('.01'))),'unpricedCount':unknown,'total':str(total.quantize(Decimal('.01'))) if not unknown else None,'currency':'SAR','binding':False}
+
+@app.post('/api/cart/estimate')
+async def estimate_cart(request:Request):
+    rate_limit(request,'cart',120,60)
+    body=await request.json();return cart_estimate(body.get('items'),get_state() or empty_state())
+
+@app.get("/healthz")
+def healthz():
+    with db() as con:
+        if con.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+            raise HTTPException(503, "Database integrity check failed")
+    return {"ok": True, "release": RELEASE_VERSION, "mode": "restricted-preview", "liveCheckout": False}
+
+
+@app.get("/api/admin/session")
+def admin_session(request: Request):
+    try:return {"authenticated":True,**actor(request)}
+    except HTTPException:return {"authenticated":False}
+
+
+@app.post("/api/admin/login")
+async def admin_login(request: Request):
+    if not ADMIN_PASSWORD or not ADMIN_EMAIL:
+        raise HTTPException(status_code=503, detail="لم تُضبط كلمة مرور الإدارة على الخادم.")
+    rate_limit(request, "login", 8, 15 * 60)
+    body = await request.json()
+    supplied = str(body.get("password", ""))[:256]
+    email = str(body.get("email", "")).strip().lower()[:254]
+    if not (hmac.compare_digest(supplied.encode(), ADMIN_PASSWORD.encode()) & hmac.compare_digest(email.encode(), ADMIN_EMAIL.encode())):
+        with db() as con:
+            con.execute('BEGIN IMMEDIATE')
+            row=con.execute('SELECT * FROM team WHERE email=? AND active=1',(email,)).fetchone()
+            stored=row['password'] if row else password_hash('dummy','0'*32)
+            valid=hmac.compare_digest(password_hash(supplied,stored.split(':')[0]),stored)
+            if not row or not valid:raise HTTPException(401,'بيانات الدخول غير صحيحة.')
+            token=secrets.token_urlsafe(32)
+            con.execute('DELETE FROM team_sessions WHERE expires<=?',(int(time.time()),))
+            con.execute('INSERT INTO team_sessions VALUES(?,?,?)',(token,email,int(time.time())+28800))
+            request.session.clear();request.session['team_session']=token
+            return {'authenticated':True,**team_public(row)}
+    request.session.clear()
+    request.session["admin"] = "owner"
+    request.session["auth_version"] = auth_version()
+    return {"authenticated": True, **actor(request)}
+
+
+@app.post("/api/admin/logout")
+def admin_logout(request: Request):
+    verify_origin(request)
+    with db() as con:con.execute('DELETE FROM team_sessions WHERE id=?',(request.session.get('team_session',''),))
+    request.session.clear()
+    return {"ok": True}
+
+
+@app.get("/api/admin/state")
+def admin_get_state(request: Request):
+    a=actor(request); state=get_state()
+    if a['role']=='owner':return {'state':state}
+    state=state or empty_state();state['orders']=[o.copy() for o in state.get('orders',[]) if order_visible(a,o)]
+    for o in state['orders']:
+        if not permits(a,'documents'):o.pop('attachmentId',None);o.pop('attachmentName',None)
+    state['inquiries']=[];state['auditLogs']=[];state['staff']=[];state['settings']={};state['calcRates']={};state['services']=[]
+    return {'state':state}
+
+
+@app.put("/api/admin/state")
+async def admin_put_state(request: Request):
+    require_admin(request)
+    try:
+        incoming = await request.json()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="بيانات الحالة غير صالحة.") from exc
+    if not isinstance(incoming, dict) or len(json.dumps(incoming)) > 2_000_000:
+        raise HTTPException(status_code=413, detail="حجم بيانات الإدارة أكبر من الحد المسموح.")
+    incoming["adminSession"] = None
+    incoming["cart"] = []
+    for k in ("settings", "calcRates"):
+        if not isinstance(incoming.get(k), dict):raise HTTPException(422, "Invalid settings")
+    if not isinstance(incoming.get("services"), list) or any(not isinstance(x,dict) or not isinstance(x.get("id"),str) for x in incoming["services"]):raise HTTPException(422,"Invalid service catalog")
+    contacts=incoming["settings"].get("departmentContacts",{})
+    if not isinstance(contacts,dict) or set(contacts)-{"printing","student","government","stationery"}:raise HTTPException(422,"Invalid department")
+    for v in contacts.values():
+        if not isinstance(v,dict):raise HTTPException(422,"Invalid department contact")
+        if v.get("phone"):v["phone"]=normalize_phone(str(v["phone"]))
+    rates=incoming["calcRates"]
+    try:
+        nums=[Decimal(str(rates[k])) for k in ("A4_bw","A4_color","A3_bw","A3_color","A5_bw","A5_color","doubleDiscount")]+[Decimal(str(v)) for v in rates.get("finishing",{}).values()]
+        if any(not x.is_finite() or x<0 or x>100000 for x in nums) or not 0<=Decimal(str(rates["doubleDiscount"]))<=1:raise ValueError()
+    except (KeyError,InvalidOperation,ValueError,AttributeError):raise HTTPException(422,"Invalid print rates")
+    # The single server-managed administrator is configured outside the browser.
+    incoming["staff"] = []
+    with db() as con:
+        con.execute("BEGIN IMMEDIATE")
+        row = con.execute("SELECT body FROM app_state WHERE id=1").fetchone()
+        old = json.loads(row["body"]) if row else empty_state()
+        incoming["orders"]=old.get("orders",[])
+        incoming["inquiries"]=old.get("inquiries",[])
+        incoming["auditLogs"]=old.get("auditLogs",[])[:1000]
+        incoming["auditLogs"].insert(0,{"time":datetime.now(timezone.utc).isoformat(),"actor":"owner","action":"Catalog/settings updated"})
+        con.execute(
+            "INSERT INTO app_state(id,body) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body",
+            (json.dumps(incoming, ensure_ascii=False, separators=(",", ":")),),
+        )
+    return {"ok": True}
+
+
+@app.post("/api/orders")
+async def create_order(
+    request: Request,
+    name: str = Form(...),
+    mobile: str = Form(...),
+    services_summary: str = Form(...),
+    details: str = Form(...),
+    attachment: UploadFile | None = File(default=None),
+    department: str = Form(default=""),
+    payment_preference: str = Form(default="quote"),
+    consent: str = Form(default=""),
+    cart_items: str = Form(default="[]"),
+):
+    if not ALLOW_TEST_ORDERS:raise HTTPException(503,"الطلبات الحقيقية غير مفعلة؛ الموقع في مرحلة الاختبار.")
+    if consent != "yes":raise HTTPException(422,"يلزم الموافقة على إشعار الاختبار والخصوصية.")
+    if department not in {"printing","student","government","stationery"} or payment_preference not in {"quote","cod","bank","mada","applepay","visa","mastercard"}:raise HTTPException(422,"Invalid department or payment preference")
+    rate_limit(request, "order", 20, 60 * 60)
+    customer = safe_text(name, "الاسم", 120)
+    phone = normalize_phone(mobile)
+    summary = safe_text(services_summary, "الخدمة", 1200)
+    detail = safe_text(details, "التفاصيل", 5000)
+    try: structured=json.loads(cart_items)
+    except ValueError:raise HTTPException(422,"Invalid cart")
+    with db() as c: account=customer_actor(request,c)
+    attachment_id, attachment_name = validate_upload(attachment)
+    ref = "RW-" + datetime.now(timezone.utc).strftime("%Y%m%d") + "-" + secrets.token_hex(16).upper()
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    record = {
+        "ref": ref, "name": customer, "mobile": phone, "servicesSummary": summary,
+        "details": detail, "status": "تم استلام الطلب", "priority": "عادي",
+        "priceQuote": "عرض سعر بعد المراجعة", "turnaround": "يُحدّد بعد المراجعة",
+        "customerNote": "تم استلام طلبك بنجاح وجاري مراجعته من فريق العمل.",
+        "internalNote": "", "priceApproved": False, "approvedAt": None,
+        "createdAt": now, "attachmentId": attachment_id, "attachmentName": attachment_name,
+        "department": department, "paymentPreference": payment_preference, "paymentStatus":"unpaid", "quoteVersion":0, "consentAt":now,
+    }
+    def mutate(state):
+        record['customerId']=account['id'] if account else None
+        record['cartEstimate']=cart_estimate(structured,state) if structured else None
+        # A department has one explicitly designated active specialist; never assign by guessing.
+        target=state.get('settings',{}).get('departmentContacts',{}).get(department,{}).get('employeeEmail','')
+        with db() as c:
+            row=c.execute('SELECT * FROM team WHERE email=? AND active=1 AND department=?',(target,department)).fetchone()
+        record['assignedTo']=target if row and json.loads(row['perms']) and 'orders_assigned' in json.loads(row['perms']) else None
+        state.setdefault("orders", []).insert(0, record)
+        state.setdefault("auditLogs", []).insert(0, {"time": now, "actor": "النظام", "action": "استلام طلب جديد " + ref})
+    try:update_state(mutate)
+    except Exception:
+        if attachment_id:(UPLOAD_DIR / attachment_id).unlink(missing_ok=True)
+        raise
+    return {"order": {**public_order(record),"mobile":phone}}
+
+
+@app.post("/api/orders/track")
+async def track_order(request: Request):
+    rate_limit(request, "track", 60, 60 * 60)
+    body = await request.json()
+    ref = safe_text(str(body.get("ref", "")), "الرقم المرجعي", 64).upper()
+    phone = normalize_phone(str(body.get("mobile", "")))
+    state = get_state() or empty_state()
+    found = find_order(state, ref, phone)
+    if not found:
+        raise HTTPException(status_code=404, detail="لم يتم العثور على طلب مطابق للبيانات المدخلة.")
+    return {"order": public_order(found)}
+
+
+@app.post("/api/orders/approve")
+async def approve_price(request: Request):
+    rate_limit(request, "order_action", 20, 60 * 60)
+    body = await request.json()
+    ref = safe_text(str(body.get("ref", "")), "الرقم المرجعي", 64)
+    phone = normalize_phone(str(body.get("mobile", "")))
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    result = {"order": None}
+    def mutate(state):
+        order = find_order(state, ref, phone)
+        if order:
+            if order.get("priceApproved") or order.get("status") != "تم تحديد السعر والتفاصيل" or order.get("priceQuote") == "عرض سعر بعد المراجعة" or body.get("quoteVersion") != order.get("quoteVersion",0):
+                return
+            order["priceApproved"] = True
+            order["approvedAt"] = now
+            result["order"] = order
+            state.setdefault("auditLogs", []).insert(0, {"time": now, "actor": "العميل", "action": "موافقة على سعر الطلب " + ref})
+    update_state(mutate)
+    if not result["order"]:
+        state = get_state() or empty_state()
+        order = find_order(state, ref, phone)
+        if order:
+            raise HTTPException(status_code=409, detail="لم يتم اعتماد السعر بعد من الإدارة.")
+        raise HTTPException(status_code=404, detail="لم يتم العثور على طلب مطابق.")
+    return {"ok": True, "order": public_order(result["order"])}
+
+
+@app.post("/api/orders/cancel-request")
+async def cancel_request(request: Request):
+    rate_limit(request, "order_action", 20, 60 * 60)
+    body = await request.json()
+    ref = safe_text(str(body.get("ref", "")), "الرقم المرجعي", 64)
+    phone = normalize_phone(str(body.get("mobile", "")))
+    result = {"order": None, "completed": False}
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    def mutate(state):
+        order = find_order(state, ref, phone)
+        if not order:
+            return
+        if "مكتمل" in str(order.get("status", "")):
+            result["completed"] = True
+            return
+        note = order.get("customerNote", "")
+        order["customerNote"] = (note + " | " if note else "") + "أفاد العميل برغبته في تعديل أو إلغاء الطلب قبل التنفيذ."
+        order["priority"] = "مستعجل"
+        result["order"] = order
+        state.setdefault("auditLogs", []).insert(0, {"time": now, "actor": "العميل", "action": "طلب تعديل أو إلغاء " + ref})
+    update_state(mutate)
+    if result["completed"]:
+        raise HTTPException(status_code=409, detail="الطلب مكتمل؛ تواصل مع الإدارة لطلب المساعدة.")
+    if not result["order"]:
+        raise HTTPException(status_code=404, detail="لم يتم العثور على طلب مطابق.")
+    return {"ok": True, "order": public_order(result["order"])}
+
+
+@app.get('/api/admin/assignees')
+def assignees(request:Request,ref:str):
+    with db() as c:
+        a=actor(request,c)
+        if not permits(a,'assign'):raise HTTPException(403,'Permission denied')
+        order=next((o for o in (get_state() or empty_state()).get('orders',[]) if o.get('ref')==ref and order_visible(a,o)),None)
+        if not order:raise HTTPException(404,'Order not found')
+        return {'assignees':[{'email':r['email'],'name':r['name']} for r in c.execute('SELECT * FROM team WHERE active=1 AND department=?',(order.get('department'),)) if 'orders_assigned' in json.loads(r['perms'])]}
+
+@app.post("/api/admin/order-update")
+async def admin_order_update(request: Request):
+    a=actor(request)
+    body=await request.json(); ref=str(body.get("ref","")); field=body.get("field"); val=body.get("value")
+    if field not in {"status","priority","priceQuote","turnaround","customerNote","internalNote","assignedTo"} or not isinstance(val,str) or len(val)>2000:raise HTTPException(422,"Invalid order update")
+    def mutate(state):
+        order=next((o for o in state.get("orders",[]) if o.get("ref")==ref),None)
+        if not order:raise HTTPException(404,"Order not found")
+        with db() as c:
+            current=actor(request,c)
+            if not order_visible(current,order):raise HTTPException(404,'Order not found')
+            needed={'status':'status','priceQuote':'quote','assignedTo':'assign'}.get(field,'notes')
+            if not permits(current,needed):raise HTTPException(403,'Permission denied')
+            if field=='assignedTo' and val:
+                row=c.execute('SELECT * FROM team WHERE email=? AND active=1',(val,)).fetchone()
+                if not row or row['department']!=order.get('department') or 'orders_assigned' not in json.loads(row['perms']):raise HTTPException(422,'Invalid specialist')
+        if field=="status":
+            statuses=["تم استلام الطلب","تم تحديد السعر والتفاصيل","قيد التنفيذ","جاهز للتسليم / مكتمل"]
+            old=order.get("status")
+            if val not in statuses or old not in statuses or statuses.index(val)-statuses.index(old) not in (0,1):raise HTTPException(409,"Invalid status transition")
+            if val==statuses[1] and order.get("priceQuote")=="عرض سعر بعد المراجعة":raise HTTPException(409,"Set quote first")
+            if val==statuses[2] and not order.get("priceApproved"):raise HTTPException(409,"Customer approval required")
+        if field=="priceQuote" and val!=order.get("priceQuote"):
+            if order.get("status") in ("قيد التنفيذ","جاهز للتسليم / مكتمل"):raise HTTPException(409,"Approved price is locked")
+            try:
+                amount=Decimal(val)
+                if not amount.is_finite() or amount<0 or amount>1000000 or amount!=amount.quantize(Decimal('.01')):raise ValueError()
+            except (InvalidOperation,ValueError):raise HTTPException(422,"Enter a valid SAR amount")
+            order["priceApproved"]=False;order["approvedAt"]=None;order["quoteVersion"]=order.get("quoteVersion",0)+1
+        order[field]=val
+        state.setdefault("auditLogs",[]).insert(0,{"time":datetime.now(timezone.utc).isoformat(),"actor":a["email"],"action":"Order update "+ref+" "+field})
+    update_state(mutate)
+    return {"ok":True}
+
+@app.post("/api/contact")
+async def create_inquiry(request: Request):
+    if not ALLOW_TEST_ORDERS:raise HTTPException(503,"Test submissions disabled")
+    rate_limit(request, "contact", 20, 60 * 60)
+    body = await request.json()
+    record = {
+        "name": safe_text(str(body.get("name", "")), "الاسم", 120),
+        "mobile": normalize_phone(str(body.get("mobile", ""))),
+        "msg": safe_text(str(body.get("msg", "")), "الرسالة", 4000),
+        "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "status": "جديد",
+    }
+    def mutate(state):
+        state.setdefault("inquiries", []).insert(0, record)
+    update_state(mutate)
+    return {"ok": True, "inquiry": record}
+
+
+@app.get("/api/admin/files/{file_id}")
+def get_private_file(file_id: str, request: Request):
+    a=actor(request)
+    if not permits(a,'documents'):raise HTTPException(403,'Permission denied')
+    if not re.fullmatch(r"[a-f0-9]{32}", file_id):
+        raise HTTPException(status_code=404, detail="الملف غير موجود.")
+    state = get_state() or empty_state()
+    authorized = any(o.get("attachmentId") == file_id and order_visible(a,o) for o in state.get("orders", []))
+    path = UPLOAD_DIR / file_id
+    if not authorized or not path.is_file():
+        raise HTTPException(status_code=404, detail="الملف غير موجود.")
+    order = next(o for o in state.get("orders", []) if o.get("attachmentId") == file_id)
+    return FileResponse(path, filename=order.get("attachmentName") or "attachment", media_type="application/octet-stream", content_disposition_type="attachment")
+
+
+
+@app.get('/api/admin/team')
+def list_team(request:Request):
+    a=actor(request)
+    if not permits(a,'staff_manage'):raise HTTPException(403,'Permission denied')
+    with db() as c:
+        rows=[team_public(r) for r in c.execute('SELECT * FROM team ORDER BY email')]
+    return {'team':[r for r in rows if a['role']=='owner' or (r['role']=='staff' and set(r['permissions'])<=set(a['permissions']))]}
+
+@app.post('/api/admin/team')
+async def save_team(request:Request):
+    body=await request.json();email=str(body.get('email','')).strip().lower();role=body.get('role');perms=body.get('permissions');dept=body.get('department');password=body.get('password','');active=body.get('active')
+    if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+',email) or len(email)>254 or email==ADMIN_EMAIL or role not in ('manager','staff') or dept not in DEPTS or not isinstance(active,bool) or not isinstance(password,str) or not isinstance(perms,list) or any(not isinstance(x,str) or x not in PERMS for x in perms):raise HTTPException(422,'Invalid account')
+    ps=set(perms)
+    if ('staff_manage' in ps and role!='manager') or (ps & {'quote','status','assign','notes','documents'} and not ps & {'orders_all','orders_assigned'}):raise HTTPException(422,'Invalid permissions')
+    name=safe_text(str(body.get('name','')),'الاسم',120);phone=normalize_phone(str(body['phone'])) if body.get('phone') else ''
+    with db() as c:
+        c.execute('BEGIN IMMEDIATE');a=actor(request,c)
+        old=c.execute('SELECT * FROM team WHERE email=?',(email,)).fetchone()
+        if not permits(a,'staff_manage') or email==a['email'] or (a['role']!='owner' and (role!='staff' or not ps<=set(a['permissions']) or (old and (old['role']!='staff' or not set(json.loads(old['perms']))<=set(a['permissions']))))):raise HTTPException(403,'Permission denied')
+        if (not old or password) and not 12<=len(password)<=256:raise HTTPException(422,'Password must contain 12–256 characters')
+        pw=password_hash(password) if password else old['password']
+        c.execute('INSERT INTO team VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(email) DO UPDATE SET name=excluded.name,password=excluded.password,role=excluded.role,perms=excluded.perms,department=excluded.department,phone=excluded.phone,active=excluded.active,version=excluded.version',(email,name,pw,role,json.dumps(sorted(ps)),dept,phone,int(active),secrets.token_hex(16)))
+        c.execute('DELETE FROM team_sessions WHERE email=?',(email,))
+        row=c.execute('SELECT body FROM app_state WHERE id=1').fetchone();state=json.loads(row['body']) if row else empty_state();state.setdefault('auditLogs',[]).insert(0,{'time':datetime.now(timezone.utc).isoformat(),'actor':a['email'],'action':'Team account updated '+email});c.execute('INSERT INTO app_state VALUES(1,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body',(json.dumps(state,ensure_ascii=False),))
+    return {'ok':True}

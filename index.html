@@ -1,399 +1,3098 @@
- <script>.
-
-الحل الفوري (في دقيقة واحدة):
-
-سأعطيك الآن كوداً محدثاً ومضغوطاً يعتمد على ملف تنسيق CSS مدمج بالكامل داخل الصفحة نفسه (دون الحاجة لأي روابط خارجية قد تحجبها الشبكة أو المتصفح)، مع إضافة الشعار الخاص بك تلقائياً.
-1. ارجع إلى مستودعك rokn-alwosta على GitHub واضغط على ملف index.html.
-2. اضغط على أيقونة القلم (Edit this file) في أعلى اليمين.
-3. امسح كل ما بداخل الملف (Ctrl + A ثم Delete)، والصق الكود الجديد أدناه بالكامل، ثم اضغط Commit changes.
-html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head>
+<head><style>[hidden]{display:none!important} img{max-width:100%} progress{width:100%}</style>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ركن الوسطى للخدمات والقرطاسيات</title>
-  <link href="https://googleapis.com" rel="stylesheet" />
+  <title>ركن الوسطى للخدمات | اطلب وتابع خدمتك — ركن الوسطى للخدمات والطباعة الرقمية</title>
+  <meta name="description" content="ركن الوسطى للخدمات والطباعة الرقمية — نسهّل عليك إنجاز طلبك. طباعة رقمية، خدمات طلابية، ودليل الخدمات الإلكترونية الموسّع ومتابعة الطلبات." />
+  <meta property="og:title" content="ركن الوسطى للخدمات | اطلب وتابع خدمتك" />
+  <meta property="og:description" content="ركن الوسطى للخدمات والطباعة الرقمية — نسهّل عليك إنجاز طلبك. اطلب خدمتك أو احسب طباعتك وتابع حالة طلبك برقم مرجعي." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
   <style>
-    :root { --primary: #9E1B1E; --primary-dark: #7A1316; --secondary: #15803D; --secondary-dark: #116630; --dark: #1A1A1A; --light: #F9FAFB; --border: #E5E7EB; }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Cairo', sans-serif; background: #fff; color: var(--dark); line-height: 1.6; scroll-behavior: smooth; }
-    a { text-decoration: none; color: inherit; }
-    button { font-family: inherit; cursor: pointer; border: none; }
-    .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
-    
-    /* الشريط العلوي */
-    .top-bar { background: var(--primary); color: #fff; text-align: center; padding: 8px 15px; font-size: 13px; font-weight: 700; }
-    header { position: sticky; top: 0; z-index: 100; background: rgba(255,255,255,0.96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); box-shadow: 0 2px 10px rgba(0,0,0,0.04); }
-    .nav-wrap { display: flex; align-items: center; justify-content: space-between; height: 72px; }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-logo { width: 46px; height: 46px; border-radius: 10px; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; overflow: hidden; }
-    .brand-logo img { width: 100%; height: 100%; object-fit: cover; }
-    .brand-title { font-weight: 800; font-size: 18px; line-height: 1.2; }
-    .brand-sub { font-size: 12px; color: #6B7280; }
-    .nav-links { display: flex; gap: 22px; font-weight: 700; font-size: 14px; color: #374151; }
-    .nav-links a:hover { color: var(--primary); }
-    .nav-actions { display: flex; align-items: center; gap: 10px; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 20px; border-radius: 10px; font-weight: 700; font-size: 14px; transition: 0.2s; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-dark); }
-    .btn-secondary { background: var(--secondary); color: #fff; }
-    .btn-secondary:hover { background: var(--secondary-dark); }
-    .btn-outline { border: 2px solid var(--dark); color: var(--dark); background: transparent; }
-    .btn-outline:hover { background: var(--dark); color: #fff; }
-    .cart-btn { position: relative; background: var(--light); border: 1px solid var(--border); padding: 10px 14px; border-radius: 10px; font-weight: 700; }
-    .cart-badge { position: absolute; top: -6px; right: -6px; background: var(--primary); color: #fff; font-size: 11px; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    :root {
+      --bg-page: #f6f1ed;
+      --bg-surface: #ffffff;
+      --bg-subtle: #faf9f8;
+      --ink-primary: #28211f;
+      --ink-secondary: #655d58;
+      --ink-muted: #77716d;
+      --brand-primary: #851f20;
+      --brand-primary-hover: #521b25;
+      --brand-accent: #ad8548;
+      --brand-accent-soft: #faf3e9;
+      --border-light: #eee9e6;
+      --border-medium: #e9e2de;
+      --ok-bg: #ecfdf5;
+      --ok-ink: #065f46;
+      --warn-bg: #faf3e9;
+      --warn-ink: #765b2e;
+      --alert-bg: #fef2f2;
+      --alert-ink: #991b1b;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 3px rgba(40, 33, 31, 0.05);
+      --shadow-md: 0 6px 20px rgba(40, 33, 31, 0.07);
+      --shadow-lg: 0 14px 34px rgba(40, 33, 31, 0.13);
+    }
 
-    /* القسم الرئيسي */
-    .hero { padding: 60px 0; background: #fff; }
-    .hero-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 40px; align-items: center; }
-    .badge-pill { display: inline-flex; align-items: center; gap: 8px; background: #ECFDF5; color: var(--secondary); border: 1px solid #A7F3D0; padding: 6px 14px; border-radius: 50px; font-size: 12px; font-weight: 700; margin-bottom: 18px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--secondary); }
-    .hero h1 { font-size: 36px; font-weight: 800; line-height: 1.3; margin-bottom: 16px; }
-    .hero h1 span { color: var(--primary); }
-    .hero p { color: #4B5563; font-size: 16px; margin-bottom: 26px; }
-    .hero-btns { display: flex; flex-wrap: wrap; gap: 12px; }
-    .hero-card { background: var(--light); border: 1px solid var(--border); border-radius: 16px; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
-    .hero-card img { width: 100%; height: 280px; object-fit: cover; border-radius: 12px; }
-    .hero-features { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 15px; }
-    .hero-feat-box { background: #fff; padding: 12px; border-radius: 10px; border: 1px solid var(--border); text-align: center; font-weight: 700; font-size: 13px; }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
 
-    /* الإحصائيات */
-    .stats { background: var(--light); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 35px 0; }
-    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; text-align: center; }
-    .stat-box { background: #fff; padding: 20px; border-radius: 12px; border: 1px solid var(--border); }
-    .stat-num { font-size: 28px; font-weight: 800; color: var(--primary); }
-    .stat-num.green { color: var(--secondary); }
-    .stat-label { font-size: 13px; font-weight: 700; color: #4B5563; margin-top: 4px; }
+    html {
+      scroll-behavior: smooth;
+    }
 
-    /* الأقسام العامة */
-    section { padding: 65px 0; }
-    .sec-head { text-align: center; max-width: 650px; margin: 0 auto 40px; }
-    .sec-tag { color: var(--primary); font-weight: 700; font-size: 13px; }
-    .sec-head h2 { font-size: 28px; font-weight: 800; margin: 6px 0 10px; }
-    .sec-head p { color: #6B7280; font-size: 14px; }
+    body {
+      margin: 0;
+      padding: 0 0 76px 0;
+      font-family: 'Tajawal', 'Cairo', sans-serif;
+      background-color: var(--bg-page);
+      color: var(--ink-primary);
+      line-height: 1.65;
+      font-size: 15px;
+    }
 
-    /* شبكة الخدمات */
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
-    .card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.03); transition: 0.2s; }
-    .card:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0,0,0,0.06); }
-    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
-    .card h3 { font-size: 18px; font-weight: 800; }
-    .status-pill { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 50px; white-space: nowrap; }
-    .status-on { background: #ECFDF5; color: var(--secondary); border: 1px solid #A7F3D0; }
-    .status-off { background: #FEF2F2; color: var(--primary); border: 1px solid #FECACA; }
-    .card-desc { color: #4B5563; font-size: 14px; margin-bottom: 15px; }
-    .req-toggle { background: none; color: #4B5563; font-size: 12px; font-weight: 700; padding: 6px 0; text-align: right; }
-    .req-list { background: var(--light); padding: 10px 24px 10px 10px; border-radius: 8px; font-size: 12px; color: #374151; margin-top: 6px; }
-    .card-footer { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 15px; }
-    .spec-row { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 12px; }
+    @media (min-width: 900px) {
+      body {
+        padding-bottom: 0;
+      }
+    }
 
-    /* المتجر والقرطاسيات */
-    .bg-gray { background: var(--light); border-top: 1px solid var(--border); }
-    .filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 30px; }
-    .filter-btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 700; background: #fff; border: 1px solid var(--border); color: #374151; }
-    .filter-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
-    .prod-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
-    .prod-img { position: relative; height: 170px; background: #F3F4F6; }
-    .prod-img img { width: 100%; height: 100%; object-fit: cover; }
-    .prod-cat { position: absolute; top: 10px; right: 10px; background: rgba(26,26,26,0.85); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 6px; }
-    .prod-body { padding: 15px; }
-    .prod-price { font-size: 16px; font-weight: 800; color: var(--primary); margin: 10px 0; }
-    .prod-actions { display: flex; gap: 8px; padding: 0 15px 15px; }
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
 
-    /* متابعة الطلب */
-    .track-box { max-width: 540px; margin: 0 auto; text-align: center; }
-    .track-form { display: flex; gap: 10px; margin-top: 20px; }
-    .track-form input { flex: 1; padding: 12px 16px; border: 1px solid #D1D5DB; border-radius: 10px; font-family: inherit; font-size: 14px; }
-    .track-res { margin-top: 16px; padding: 15px; border-radius: 10px; text-align: right; font-size: 14px; }
+    button, input, select, textarea {
+      font-family: inherit;
+    }
 
-    /* التذييل والنوافذ */
-    footer { background: var(--dark); color: #fff; padding: 50px 0 25px; }
-    .footer-grid { display: grid; grid-template-columns: 1.2fr 0.8fr 1fr; gap: 35px; padding-bottom: 35px; border-bottom: 1px solid #374151; }
-    .footer h3, .footer h4 { margin-bottom: 14px; }
-    .footer p, .footer li { color: #9CA3AF; font-size: 14px; margin-bottom: 8px; list-style: none; }
-    .copyright { text-align: center; color: #6B7280; font-size: 12px; padding-top: 20px; }
-    .float-wa { position: fixed; bottom: 20px; left: 20px; z-index: 90; }
-    .float-menu { background: #fff; border: 1px solid var(--border); border-radius: 12px; width: 280px; box-shadow: 0 15px 30px rgba(0,0,0,0.15); margin-bottom: 10px; overflow: hidden; }
-    .float-menu-head { background: var(--secondary); color: #fff; padding: 12px 15px; font-weight: 700; font-size: 13px; display: flex; justify-content: space-between; }
-    .float-item { display: block; padding: 10px 15px; border-bottom: 1px solid #F3F4F6; font-size: 12px; }
-    .float-item:hover { background: var(--light); }
-    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; }
-    .modal-card { background: #fff; border-radius: 16px; max-width: 440px; width: 100%; padding: 24px; max-height: 85vh; overflow-y: auto; }
-    .hidden { display: none !important; }
+    .container {
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
 
-    @media (max-width: 900px) {
-      .hero-grid, .grid-3, .footer-grid { grid-template-columns: 1fr; }
-      .grid-4 { grid-template-columns: repeat(2, 1fr); }
-      .stats-grid { grid-template-columns: repeat(2, 1fr); }
-يُرجى استخدام الرمز البرمجي بحذر.
-.nav-links { display: none; }
-}
-@media (max-width: 520px) { .grid-4 { grid-template-columns: 1fr; } }
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-light);
+      box-shadow: var(--shadow-sm);
+    }
 
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 68px;
+      padding: 8px 0;
+    }
 
-const GOOGLE_SHEET_CSV_URL = "ضع_رابط_ملف_جوجل_CSV_هنا";
-مرحباً بكم في ركن الوسطى — إنجاز فوري للخدمات الطلابية والحكومية وتشكيلة متكاملة من القرطاسيات والأعمال الفنية
-ر
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
 
-ركن الوسطى
-للخدمات والقرطاسيات
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: var(--brand-primary);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 17px;
+      border: 2px solid var(--brand-accent);
+      flex-shrink: 0;
+    }
 
+    .brand-titles {
+      display: flex;
+      flex-direction: column;
+    }
 
+    .brand-name {
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--brand-primary);
+      line-height: 1.25;
+    }
 
-الرئيسية
-خدماتنا والمختصون
-القرطاسيات والأعمال الفنية
-باقات التوفير
-تابع طلبك
-تواصل معنا
+    .brand-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.25;
+    }
 
+    .nav-links {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
 
+    @media (min-width: 900px) {
+      .nav-links {
+        display: flex;
+      }
+    }
 
-🛒 السلة 0
+    .nav-link {
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      transition: background 0.15s, color 0.15s;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+    }
 
-اطلب خدمتك
+    .nav-link:hover, .nav-link.active {
+      background: var(--bg-subtle);
+      color: var(--brand-primary);
+    }
 
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
 
- سرعة في الإنجاز • دقة في التنفيذ • سرية تامة
-وجهتك المتكاملة لـخدمات الطالب والخدمات الحكومية والقرطاسيات والأعمال الفنية
-ننجز معاملاتك الإلكترونية، البحوث والتصاميم الطلابية، خدمات المنصات الحكومية، ونوفر كافة القرطاسيات والأعمال الفنية بأعلى معايير الجودة والموثوقية.
-💬 اطلب خدمتك عبر الواتساب
-استعرض خدماتنا ومنتجاتنا
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
 
+    .btn-primary {
+      background: var(--brand-primary);
+      color: #ffffff;
+    }
 
+    .btn-primary:hover {
+      background: var(--brand-primary-hover);
+    }
 
+    .btn-accent {
+      background: var(--brand-accent);
+      color: #ffffff;
+    }
 
+    .btn-accent:hover {
+      filter: brightness(0.94);
+    }
 
-🛡️ خصوصية وأمان تام
-⚡ ربط مباشر بالمختص
+    .btn-outline {
+      background: #ffffff;
+      color: var(--brand-primary);
+      border-color: var(--border-medium);
+    }
 
+    .btn-outline:hover {
+      background: var(--bg-subtle);
+      border-color: var(--brand-primary);
+    }
 
-+1500معاملة منجزة بنجاح
-+800طالب وباحث تم دعمهم
-100%سرية وحماية للبيانات
-24/7استقبال الطلبات إلكترونياً
+    .btn-whatsapp {
+      background: #15803d;
+      color: #ffffff;
+    }
 
-تواصل مباشر مع المختص
-خدماتنا المتكاملة وفريق العمل
-اختر الخدمة المطلوبة وتواصل مباشرة عبر الواتساب مع الموظف المختص، مع إمكانية الاطلاع على المستندات المطلوبة مسبقاً.
-تشكيلة متنوعة ومحدّثة
-القرطاسيات والأعمال الفنية
-تصفح الأدوات المكتبية والمجسمات والوسائل التعليمية، وأضف طلباتك للسلة لإرسالها دفعة واحدة عبر الواتساب.
-عروض اقتصادية مجمّعة
-باقات التوفير والعروض المجمّعة
+    .btn-whatsapp:hover {
+      background: #166534;
+    }
 
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 13px;
+    }
 
-تابع حالة طلبك
-أدخل رقم الطلب أو رقم الجوال المسجل لدينا لمعرفة مرحلة تنفيذ معاملتك
-بحث
+    .badge-count {
+      background: var(--brand-accent);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 999px;
+      line-height: 1.4;
+    }
 
+    /* Mobile Bottom Bar */
+    .mobile-bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 45;
+      background: #ffffff;
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      justify-content: space-around;
+      padding: 6px 4px;
+      box-shadow: 0 -4px 16px rgba(40, 33, 31, 0.06);
+    }
 
-ركن الوسطى للخدمات والقرطاسيات
-شريكك الموثوق لإنجاز الخدمات الطلابية، المعاملات الحكومية والإلكترونية، وتوفير كافة القرطاسيات والأعمال الفنية.
-📱 باركود الموقع للطباعة
-🔗 شارك رابط المكتبة
+    @media (min-width: 900px) {
+      .mobile-bottom-nav {
+        display: none;
+      }
+    }
 
+    .mob-nav-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      background: transparent;
+      border: none;
+      padding: 4px 2px;
+      cursor: pointer;
+    }
 
+    /* Hero */
+    .hero {
+      padding: 36px 0 28px;
+      background: linear-gradient(180deg, #ffffff 0%, var(--bg-page) 100%);
+      border-bottom: 1px solid var(--border-light);
+    }
 
-روابط سريعة
-• خدماتنا والموظفون المختصون
-• القرطاسيات والأعمال الفنية
-• باقات التوفير
-• متابعة حالة الطلب
-بيانات التواصل والموقع
-• 📍 المملكة العربية السعودية
-• 🕒 يومياً من 8:00 صباحاً حتى 11:00 مساءً
-• 💬 0500000000
-🗺️ موقعنا على الخريطة
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+      align-items: start;
+    }
 
+    @media (min-width: 960px) {
+      .hero-grid {
+        grid-template-columns: 1.45fr 1fr;
+      }
+    }
 
-© جميع الحقوق محفوظة لـ ركن الوسطى للخدمات والقرطاسيات
-اختر القسم للتواصل المباشر
-✕
+    .eyebrow-badge {
+      display: inline-block;
+      background: var(--brand-accent-soft);
+      color: var(--brand-accent);
+      border: 1px solid #e6d5b8;
+      font-weight: 800;
+      font-size: 12.5px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
 
+    .hero h1 {
+      margin: 0 0 12px;
+      font-size: 28px;
+      line-height: 1.3;
+      color: var(--brand-primary);
+      font-weight: 800;
+    }
 
+    @media (min-width: 768px) {
+      .hero h1 {
+        font-size: 35px;
+      }
+    }
 
+    .hero-desc {
+      margin: 0 0 20px;
+      color: var(--ink-secondary);
+      font-size: 15.5px;
+      max-width: 660px;
+    }
 
-💬 تواصل مع المختص
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
 
-سلة القرطاسيات والأعمال الفنية
-✕
+    .hero-features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+    }
 
+    .hero-feat-card {
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
+    }
 
-💬 إرسال الطلب عبر واتساب للمختص
+    .hero-feat-title {
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--brand-primary);
+      margin-bottom: 3px;
+    }
 
-ركن الوسطى للخدمات والقرطاسيات
-امسح الباركود بكاميرا الجوال للوصول المباشر لأرقام المختصين وقائمة القرطاسيات
-طباعة
-إغلاق
+    .hero-feat-text {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
 
+    .quick-portal-card {
+      background: var(--brand-primary);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
 
-let appData = {
-settings: {
-announcement: "مرحباً بكم في ركن الوسطى — إنجاز فوري للخدمات الطلابية والحكومية وتشكيلة متكاملة من القرطاسيات والأعمال الفنية",
-generalWa: "0500000000", salesWa: "0500000005",
-address: "المملكة العربية السعودية", hours: "يومياً من 8:00 صباحاً حتى 11:00 مساءً",
-mapUrl: "google.com"
-},
-services: [
-{ name: "خدمات الطالب والبحوث الجامعية", desc: "إعداد وتنسيق البحوث، العروض التقديمية (بوربوينت)، التلخيص، وتصميم السير الذاتية.", specialist: "أ. محمد - مختص الخدمات الأكاديمية", phone: "0500000001", status: "متاح", reqs: ["عنوان البحث أو الموضوع", "عدد الصفحات المطلوبة", "موعد التسليم المحدد"] },
-{ name: "الخدمات الحكومية الإلكترونية", desc: "إنجاز معاملات أبشر، ناجز، حساب المواطن، الضمان الاجتماعي المطور، والتأمينات.", specialist: "أ. عبدالله - مختص البوابات الحكومية", phone: "0500000002", status: "متاح", reqs: ["رقم الهوية الوطنية", "رقم الجوال المسجل في أبشر", "تفاصيل المعاملة المطلوبة"] },
-{ name: "خدمات الجوازات والعمالة وقوى", desc: "إصدار وتجديد الإقامات، تأشيرات الخروج والعودة، ربط التأمين الطبي، ونقل الكفالة.", specialist: "أ. فهد - مختص شؤون العمالة", phone: "0500000003", status: "متاح", reqs: ["رقم إقامة العامل", "رقم المنشأة أو الكفيل", "صورة الجواز ساري المفعول"] },
-{ name: "خدمات الأعمال والسجلات التجارية", desc: "إصدار وتعديل السجلات التجارية، العنوان الوطني للأعمال، وفتح ملفات المنشآت.", specialist: "أ. خالد - مختص قطاع الأعمال", phone: "0500000004", status: "متاح", reqs: ["اسم المؤسسة المقترح", "نوع النشاط التجاري", "بيانات العنوان الوطني"] },
-{ name: "الطباعة والتغليف والتصميم الرقمي", desc: "طباعة المستندات والملفات الملونة والعادية، التصوير، والتغليف الحراري والحلزوني.", specialist: "أ. سعد - مختص الطباعة والتصميم", phone: "0500000005", status: "متاح", reqs: ["إرسال الملف بصيغة PDF", "تحديد نوع الطباعة (ملون / أسود)", "تحديد نوع التغليف"] },
-{ name: "القبول الجامعي والتقديم على الوظائف", desc: "التقديم على الجامعات والكليات، المعاهد التقنية، والوظائف الحكومية والخاصة بدقة.", specialist: "أ. ناصر - مختص القبول والتسجيل", phone: "0500000006", status: "متاح", reqs: ["صورة شهادة الثانوية أو المؤهل", "نتائج القدرات والتحصيلي", "ترتيب الرغبات المطلوبة"] }
-],
-products: [
-{ name: "مجسم المجموعة الشمسية التعليمي", desc: "مجسم يدوي متقن للمشاريع المدرسية والأنشطة الطلابية", category: "أعمال فنية ومجسمات مدرسية", price: "45", stock: 8, img: "unsplash.com" },
-{ name: "لوحة وسائل تعليمية (فلين مقوى)", desc: "لوحة عرض مدرسية مقاس كبير جاهزة للتنسيق والطباعة", category: "لوحات ووسائل تعليمية", price: "25", stock: 15, img: "unsplash.com" },
-{ name: "طقم ألوان أكريليك وفرش رسم 12 لون", desc: "ألوان عالية الجودة للأعمال الفنية واللوحات المدرسية", category: "أدوات رسم وتلوين", price: "30", stock: 12, img: "unsplash.com" },
-{ name: "دفتر سلك جامعي مقسم 200 ورقة", desc: "ورق أبيض ناعم عالي الجودة بغلاف مقوى", category: "دفاتر وأوراق", price: "14", stock: 30, img: "unsplash.com" },
-{ name: "ملف إنجاز طالب شفاف مع فواصل", desc: "ملف تنظيم الأوراق والبحوث المدرسية والجامعية", category: "ملفات وتغليف", price: "10", stock: 25, img: "unsplash.com" },
-{ name: "طقم أدوات هندسية كامل معدن", desc: "علبة هندسة متكاملة للمراحل الدراسية", category: "أدوات رسم وتلوين", price: "18", stock: 0, img: "unsplash.com" }
-],
-packages: [
-{ name: "باقة الطالب الجامعي", items: "تنسيق بحث متكامل + تصميم عرض بوربوينت احترافي + طباعة وتغليف حراري", price: "عرض خاص", phone: "0500000001" },
-{ name: "باقة الأعمال الفنية والمدرسية", items: "تنفيذ مجسم أو لوحة فنية حسب الطلب + أدوات رسم وقرطاسية مساندة", price: "عرض خاص", phone: "0500000005" },
-{ name: "باقة العودة للمدارس", items: "تشكيلة دفاتر وأقلام وملفات متكاملة مجهزة حسب المرحلة الدراسية", price: "عرض خاص", phone: "0500000005" },
-{ name: "باقة بدء الأعمال والمنشآت", items: "إصدار سجل تجاري + تسجيل عنوان وطني للأعمال + فتح ملف منشأة في قوى", price: "عرض خاص", phone: "0500000004" }
-],
-orders: [
-{ id: "1001", phone: "0500000000", desc: "تنسيق وطباعة بحث", status: "جاهز للاستلام" },
-{ id: "1002", phone: "0555555555", desc: "مجسم فني مدرسي", status: "جاري التنفيذ" }
-]
-};
-let cart = []; let selectedCategory = "الكل";
-function formatWaLink(phone, message = "") {
-let clean = String(phone || "").replace(/\D/g, "");
-if (clean.startsWith("05")) clean = "966" + clean.substring(1);
-else if (clean.startsWith("5") && clean.length === 9) clean = "966" + clean;
-if (!clean) clean = "966500000000";
-return https://wa.me{clean}${message ? ?text=${encodeURIComponent(message)} : ""};
-}
-async function loadFromGoogleSheet() {
-if (!GOOGLE_SHEET_CSV_URL || GOOGLE_SHEET_CSV_URL.includes("ضع_رابط")) { renderAll(); return; }
-try {
-const res = await fetch(GOOGLE_SHEET_CSV_URL);
-const csvText = await res.text();
-const rows = csvText.split(/\r?\n/).map(r => r.split(","));
-if (rows.length > 1) {
-const ns = [], np = [], npk = [], no = [];
-for (let i = 1; i < rows.length; i++) {
-const [type, name, details, catOrSpec, phoneOrPrice, statusOrStock, extra] = rows[i].map(c => (c || "").replace(/^"|"$/g, "").trim());
-if (!type || !name) continue;
-if (type === "خدمة") ns.push({ name, desc: details, specialist: catOrSpec, phone: phoneOrPrice, status: statusOrStock || "متاح", reqs: extra ? extra.split("-").map(x => x.trim()) : [] });
-else if (type === "منتج") np.push({ name, desc: details, category: catOrSpec || "قرطاسيات", price: phoneOrPrice, stock: parseInt(statusOrStock) || 0, img: extra || "unsplash.com" });
-else if (type === "باقة") npk.push({ name, items: details, price: phoneOrPrice || "عرض خاص", phone: extra || appData.settings.generalWa });
-else if (type === "طلب") no.push({ id: name, desc: details, phone: phoneOrPrice, status: statusOrStock || "تم استلام الطلب" });
-else if (type === "اعدادات") {
-if (name === "واتساب_عام") appData.settings.generalWa = details;
-if (name === "واتساب_المبيعات") appData.settings.salesWa = details;
-if (name === "شريط_اعلاني") appData.settings.announcement = details;
-if (name === "اوقات_العمل") appData.settings.hours = details;
-if (name === "العنوان") appData.settings.address = details;
-if (name === "رابط_الخريطة") appData.settings.mapUrl = details;
-}
-}
-if (ns.length) appData.services = ns;
-if (np.length) appData.products = np;
-if (npk.length) appData.packages = npk;
-if (no.length) appData.orders = no;
-}
-} catch (e) {}
-renderAll();
-}
-function renderAll() {
-const annBar = document.getElementById("announcement-bar");
-if (appData.settings.announcement) { document.getElementById("announcement-text").textContent = appData.settings.announcement; annBar.classList.remove("hidden"); }
-else annBar.classList.add("hidden");
-document.getElementById("hero-wa-btn").href = formatWaLink(appData.settings.generalWa, "السلام عليكم، أرغب بالاستفسار عن خدمات ركن الوسطى");
-document.getElementById("footer-address").textContent = appData.settings.address;
-document.getElementById("footer-hours").textContent = appData.settings.hours;
-const waL = document.getElementById("footer-wa-link"); waL.textContent = appData.settings.generalWa; waL.href = formatWaLink(appData.settings.generalWa);
-document.getElementById("footer-map-btn").href = appData.settings.mapUrl;
-document.getElementById("services-grid").innerHTML = appData.services.map((s, i) => {
-const ok = s.status.includes("متاح") && !s.status.includes("غير");
-return `
+    .quick-portal-card h2 {
+      margin: 0 0 14px;
+      font-size: 19px;
+      font-weight: 800;
+      color: #ffffff;
+    }
 
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
 
+    .step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--brand-accent);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
 
-${s.name}
-${ok ? '● متاح الآن' : '● غير متاح'}
-${s.desc}
-${s.reqs.length ? `📄 المستندات المطلوبة ▾
-{s.reqs.map(r => `<li>{r}`).join("")}
-` : ""}
-👤 ${s.specialist}${s.phone}
-💬 تواصل مع المختص واتساب
+    .step-title {
+      font-weight: 700;
+      font-size: 14px;
+    }
 
-`;
-}).join("");
-document.getElementById("floating-wa-list").innerHTML = appData.services.map(s => <a href="${formatWaLink(s.phone,السلام عليكم، بخصوص: ${s.name})}" target="_blank" class="float-item"> <div style="font-weight:700;">${s.name}</div> <div style="color:#6B7280;display:flex;justify-content:space-between;margin-top:2px;"><span>${s.specialist}</span><span dir="ltr">${s.phone}</span></div> </a>).join("");
-const cats = ["الكل", ...new Set(appData.products.map(p => p.category))];
-document.getElementById("category-filters").innerHTML = cats.map(c =>  <button onclick="selectedCategory='${c}';renderAll()" class="filter-btn ${selectedCategory === c ? 'active' : ''}">${c}</button>).join("");
-const filtered = selectedCategory === "الكل" ? appData.products : appData.products.filter(p => p.category === selectedCategory);
-document.getElementById("products-grid").innerHTML = filtered.map(p => {
-const ok = p.stock > 0;
-return <div class="prod-card"> <div> <div class="prod-img"><img src="${p.img}" alt="${p.name}" /><span class="prod-cat">${p.category}</span></div> <div class="prod-body"> <span class="status-pill ${ok ? 'status-on' : 'status-off'}">${ok ?متوفر (${p.stock} قطعة)` : 'نفدت الكمية'}
-${p.name}
-${p.desc}
-${p.price ? p.price + ' ر.س' : 'تواصل للسعر'}
+    .step-sub {
+      font-size: 12px;
+      color: #f6f1ed;
+    }
 
+    /* Sections */
+    .section {
+      padding: 36px 0;
+    }
 
+    .section-head {
+      margin-bottom: 18px;
+    }
 
-<button onclick="addToCart('${p.name.replace(/'/g, "\'")}','${p.price}')" ${!ok ? 'disabled' : ''} class="btn" style="flex:1;background:${ok ? '#1A1A1A' : '#D1D5DB'};color:#fff;font-size:12px;">+ أضف للسلة
-💬
+    .section-kicker {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--brand-accent);
+      margin-bottom: 4px;
+    }
 
-`;
-}).join("");
-document.getElementById("packages-grid").innerHTML = appData.packages.map(pkg => `
+    .section-title {
+      margin: 0 0 6px;
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--brand-primary);
+    }
 
+    .section-sub {
+      margin: 0;
+      color: var(--ink-secondary);
+      font-size: 14.5px;
+    }
 
-${pkg.price}
-${pkg.name}
-${pkg.items}
-💬 اطلب الباقة الآن
-`).join("");
-}
-function addToCart(name, price) {
-const f = cart.find(i => i.name === name);
-if (f) f.qty++; else cart.push({ name, price, qty: 1 });
-updateCartUI();
-}
-function updateCartUI() {
-const total = cart.reduce((s, i) => s + i.qty, 0);
-const b = document.getElementById("cart-badge"); b.textContent = total; b.classList.toggle("hidden", total === 0);
-document.getElementById("cart-items").innerHTML = cart.length ? cart.map((it, i) =>  <div style="display:flex;justify-content:space-between;align-items:center;background:var(--light);padding:10px;border-radius:8px;"> <div><div style="font-weight:700;font-size:14px;">${it.name}</div><div style="font-size:12px;color:#6B7280;">الكمية: ${it.qty}</div></div> <div style="display:flex;gap:6px;"> <button onclick="cart[${i}].qty--;if(cart[${i}].qty<=0)cart.splice(${i},1);updateCartUI()" style="padding:4px 10px;border-radius:6px;background:#fff;border:1px solid #ccc;">-</button> <button onclick="cart[${i}].qty++;updateCartUI()" style="padding:4px 10px;border-radius:6px;background:#fff;border:1px solid #ccc;">+</button> </div> </div>).join("") : <p style="text-align:center;color:#9CA3AF;padding:20px;">السلة فارغة حالياً</p>;
-}
-function toggleCart() { updateCartUI(); document.getElementById("cart-modal").classList.toggle("hidden"); }
-function sendCartToWhatsApp() {
-if (!cart.length) return;
-let m = "السلام عليكم، أرغب بطلب الأصناف التالية من ركن الوسطى:\n\n";
-cart.forEach((it, i) => m += ${i + 1}. ${it.name} — الكمية: (${it.qty})\n);
-window.open(formatWaLink(appData.settings.salesWa, m), "_blank");
-}
-function trackOrder() {
-const q = document.getElementById("track-input").value.trim();
-const box = document.getElementById("track-result");
-if (!q) return;
-const f = appData.orders.find(o => o.id === q || o.phone.includes(q));
-box.classList.remove("hidden");
-if (!f) { box.style.background = "#FEF2F2"; box.style.color = "#9E1B1E"; box.innerHTML = "لم يتم العثور على طلب بهذا الرقم."; return; }
-box.style.background = "#ECFDF5"; box.style.color = "#15803D";
-box.innerHTML = <strong>رقم الطلب #${f.id}</strong><br>الحالة الحالية: <strong>${f.status}</strong><br><small>${f.desc}</small>;
-}
-function openQrModal() {
-document.getElementById("qr-image").src = https://qrserver.com{encodeURIComponent(window.location.href)};
-document.getElementById("qr-modal").classList.remove("hidden");
-}
-function shareSiteWhatsApp() {
-window.open(https://wa.me{encodeURIComponent("تفضل بزيارة موقع ركن الوسطى للخدمات والقرطاسيات:\n" + window.location.href)}, "_blank");
-}
-loadFromGoogleSheet();
+    .notice-banner {
+      background: var(--warn-bg);
+      border: 1px solid #e6d5b8;
+      color: var(--warn-ink);
+      border-radius: var(--radius-md);
+      padding: 11px 15px;
+      font-size: 13.5px;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
 
+    .security-banner {
+      background: #faf3e9;
+      border: 1px solid #e9e2de;
+      color: #521b25;
+      border-radius: var(--radius-md);
+      padding: 11px 15px;
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
 
+    /* Filter Bar */
+    .filter-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
 
-### ملاحظة مهمة:
-* هذا الكود **مكتفٍ ذاتياً بالكامل** ولا يعتمد على أي مكتبات خارجية لتحميل الألوان أو التخطيط، لذلك بمجرد حفظه وتحديث الرابط بعد 30 ثانية ستظهر جميع البطاقات والألوان والأقسام متكاملة فوراً.
+    .tabs-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-tab {
+      padding: 8px 15px;
+      border-radius: 999px;
+      border: 1px solid var(--border-medium);
+      background: #ffffff;
+      color: var(--ink-secondary);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .filter-tab.active {
+      background: var(--brand-primary);
+      color: #ffffff;
+      border-color: var(--brand-primary);
+    }
+
+    .library-toolbar {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      background: #ffffff;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-light);
+    }
+
+    @media (min-width: 720px) {
+      .library-toolbar {
+        grid-template-columns: 1.4fr 1fr;
+      }
+    }
+
+    /* Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .cards-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .cards-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .service-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-top-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .cat-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--brand-primary);
+      border: 1px solid var(--border-light);
+    }
+
+    .domain-tag {
+      font-size: 11.5px;
+      color: var(--brand-accent);
+      font-weight: 700;
+    }
+
+    .service-title {
+      margin: 0 0 6px;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--brand-primary);
+    }
+
+    .service-desc {
+      margin: 0 0 12px;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+    }
+
+    .prep-box {
+      background: var(--bg-subtle);
+      border: 1px dashed var(--border-medium);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      margin-bottom: 14px;
+    }
+
+    .prep-box strong {
+      color: var(--brand-primary);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .card-footer-info {
+      border-top: 1px solid var(--border-light);
+      padding-top: 12px;
+    }
+
+    .price-time-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+
+    .price-pill {
+      font-weight: 800;
+      color: var(--brand-primary);
+      background: var(--brand-accent-soft);
+      padding: 3px 9px;
+      border-radius: var(--radius-sm);
+    }
+
+    .turnaround-text {
+      color: var(--ink-muted);
+      font-weight: 600;
+      font-size: 12.5px;
+    }
+
+    /* Cart Bar */
+    .cart-bar {
+      margin-top: 20px;
+      background: var(--brand-primary);
+      color: #ffffff;
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .cart-bar-text {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* Calculator & Forms */
+    .panel-card {
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 720px) {
+      .form-grid-2 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 720px) {
+      .form-grid-3 {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .field-group {
+      margin-bottom: 14px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--brand-primary);
+      margin-bottom: 5px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-medium);
+      background: #ffffff;
+      color: var(--ink-primary);
+      font-size: 14px;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--brand-primary);
+    }
+
+    .calc-summary-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* Steps & FAQ */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 768px) {
+      .steps-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .process-card {
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 20px;
+    }
+
+    .process-num {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--brand-accent);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .faq-item {
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+
+    .faq-q {
+      width: 100%;
+      text-align: right;
+      background: #ffffff;
+      border: none;
+      padding: 14px 16px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--brand-primary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .faq-a {
+      display: none;
+      padding: 0 16px 14px;
+      font-size: 13.8px;
+      color: var(--ink-secondary);
+      border-top: 1px solid var(--bg-subtle);
+      padding-top: 10px;
+    }
+
+    .faq-item.open .faq-a {
+      display: block;
+    }
+
+    /* Timeline */
+    .timeline-steps {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    @media (min-width: 720px) {
+      .timeline-steps {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .tl-node {
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 11px;
+      background: var(--bg-subtle);
+      font-size: 13px;
+    }
+
+    .tl-node.done {
+      background: var(--ok-bg);
+      border-color: #a7f3d0;
+      color: var(--ok-ink);
+      font-weight: 700;
+    }
+
+    /* Admin Portal */
+    .admin-shell {
+      background: #ffffff;
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .stat-num {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--brand-primary);
+    }
+
+    .stat-label {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      margin-bottom: 16px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: right;
+      border-bottom: 1px solid var(--border-light);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--bg-subtle);
+      color: var(--brand-primary);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    /* Footer */
+    footer {
+      background: var(--brand-primary);
+      color: #f6f1ed;
+      padding: 28px 0;
+      margin-top: 32px;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    @media (min-width: 768px) {
+      .footer-inner {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+      }
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 13.5px;
+    }
+
+    .footer-links a, .footer-links button {
+      background: none;
+      border: none;
+      color: #f6f1ed;
+      cursor: pointer;
+      padding: 0;
+      font-size: 13.5px;
+    }
+
+    .footer-links a:hover, .footer-links button:hover {
+      color: #ffffff;
+      text-decoration: underline;
+    }
+
+    /* Modal & Toast */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(40, 33, 31, 0.58);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      max-width: 680px;
+      width: 100%;
+      max-height: 86vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .toast-box {
+      position: fixed;
+      bottom: 84px;
+      left: 16px;
+      z-index: 70;
+      background: var(--brand-primary);
+      color: #ffffff;
+      padding: 11px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      display: none;
+      max-width: 360px;
+    }
+
+    @media (min-width: 900px) {
+      .toast-box {
+        bottom: 24px;
+      }
+    }
+
+    .toast-box.show {
+      display: block;
+    }
+
+    .hidden-honeypot {
+      position: absolute;
+      left: -9999px;
+      opacity: 0;
+      height: 0;
+      overflow: hidden;
+    }
+
+    .pill-status {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--warn-bg);
+      color: var(--warn-ink);
+    }
+
+    .pill-status.done {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+    }
+
+    .pill-urgent {
+      background: var(--alert-bg);
+      color: var(--alert-ink);
+    }
+
+    .runtime-notice {
+      background: #fff7ed;
+      color: #7c2d12;
+      border: 1px solid #fed7aa;
+      padding: 10px 16px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand-lockup" onclick="scrollToSection('top-hero')">
+        <div class="brand-mark">ر و</div>
+        <div class="brand-titles">
+          <span class="brand-name" id="ui-brand-name">ركن الوسطى للخدمات والطباعة الرقمية</span>
+          <span class="brand-sub" id="ui-brand-sub">ركن الوسطى للخدمات | اطلب وتابع خدمتك — نسهّل عليك إنجاز طلبك</span>
+        </div>
+      </div>
+
+      <nav class="nav-links" aria-label="التنقل الرئيسي">
+        <button class="nav-link" onclick="scrollToSection('services-section')">خدماتنا</button>
+        <button class="nav-link" onclick="scrollToSection('calculator-section')">حاسبة الطباعة</button>
+        <button class="nav-link" onclick="scrollToSection('how-it-works')">آلية العمل</button>
+        <button class="nav-link" onclick="scrollToSection('tracking-section')">متابعة الطلب / طلباتي</button>
+        <button class="nav-link" onclick="scrollToSection('contact-section')">تواصل وشكاوى</button>
+      </nav>
+
+      <div class="header-actions">
+        <button class="btn btn-outline btn-sm" onclick="openCartModal()">
+          السلة <span class="badge-count" id="header-cart-count">0</span>
+        </button>
+        <button class="btn btn-primary btn-sm" onclick="openAdminSection()">
+          الإدارة
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="runtime-notice" role="status">
+    أرسل طلبك من خلال الموقع. لا ترسل كلمات مرور أو رموز تحقق. تظهر رسالة نجاح بعد حفظ الطلب على الخادم.
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <div class="mobile-bottom-nav" aria-label="شريط التنقل السريع للجوال">
+    <button class="mob-nav-btn" onclick="scrollToSection('top-hero')">الرئيسية</button>
+    <button class="mob-nav-btn" onclick="scrollToSection('services-section')">الخدمات</button>
+    <button class="mob-nav-btn" onclick="openCartModal()">
+      <span>السلة (<span id="mob-cart-count">0</span>)</span>
+    </button>
+    <button class="mob-nav-btn" onclick="scrollToSection('tracking-section')">متابعة الطلب</button>
+  </div>
+
+  <!-- Hero Section -->
+  <section id="top-hero" class="hero">
+    <div class="container hero-grid">
+      <div>
+        <span class="eyebrow-badge">خدماتك في مكان واحد</span>
+        <h1>وجهتك المتكاملة للطباعة والخدمات الطلابية والعامة</h1>
+        <p class="hero-desc">
+          أرسل طلبك من الموقع، وسجّل بياناته للمتابعة. نراجع التفاصيل ونتواصل معك قبل بدء التنفيذ، مع إمكانية حساب الطباعة وحفظ الخدمات في السلة ومتابعة حالة الطلب برقم مرجعي واضح.
+        </p>
+        <div class="hero-cta-row">
+          <button class="btn btn-primary" onclick="scrollToSection('order-form-section')">اطلب خدمتك الآن</button>
+          <button class="btn btn-outline" onclick="scrollToSection('services-section')">استعرض الخدمات</button>
+          <a id="hero-whatsapp-btn" href="#" target="_blank" rel="noopener" class="btn btn-whatsapp">تواصل مباشر واتساب</a>
+        </div>
+
+        <div class="hero-features">
+          <div class="hero-feat-card">
+            <div class="hero-feat-title">تسجيل الطلبات</div>
+            <div class="hero-feat-text">إرسال الطلب مع رقم مرجعي فوري وإمكانية إرفاق الملفات.</div>
+          </div>
+          <div class="hero-feat-card">
+            <div class="hero-feat-title">متابعة حالة الطلب</div>
+            <div class="hero-feat-text">تحقق من الحالة وملاحظات الإدارة والموافقة على السعر.</div>
+          </div>
+          <div class="hero-feat-card">
+            <div class="hero-feat-title">تواصل واضح</div>
+            <div class="hero-feat-text">مراجعة التفاصيل قبل التنفيذ وعدم تحصيل مبلغ قبل الاعتماد.</div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="quick-portal-card">
+        <h2>خدمة مرتبة من البداية</h2>
+        <div class="step-item">
+          <span class="step-num">1</span>
+          <div>
+            <div class="step-title">تحديد الخدمة المطلوبة</div>
+            <div class="step-sub">اختر من الطباعة الرقمية أو الخدمات الطلابية أو المنصات الإلكترونية.</div>
+          </div>
+        </div>
+        <div class="step-item">
+          <span class="step-num">2</span>
+          <div>
+            <div class="step-title">إضافة بيانات التواصل</div>
+            <div class="step-sub">أدخل الاسم ورقم الجوال ووصف الطلب دون أي بيانات سرية.</div>
+          </div>
+        </div>
+        <div class="step-item">
+          <span class="step-num">3</span>
+          <div>
+            <div class="step-title">حفظ الطلب للمتابعة</div>
+            <div class="step-sub">احتفظ بالرقم المرجعي لمتابعة التنفيذ وتأكيد السعر.</div>
+          </div>
+        </div>
+        <button class="btn btn-accent" style="width:100%; margin-top:6px;" onclick="scrollToSection('order-form-section')">
+          ابدأ طلبك
+        </button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Service Catalog & Extended Library -->
+  <section id="services-section" class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">خدماتنا</div>
+        <h2 class="section-title">اختر الخدمة التي تحتاجها</h2>
+        <p class="section-sub">أرسل تفاصيلك عبر النموذج، وسيتم حفظ الطلب لتتمكن الإدارة من مراجعته ومتابعته.</p>
+      </div>
+
+      <div class="notice-banner" id="catalog-notice">
+        الأسعار والمدد قابلة للتحديث من الإدارة. يظهر عرض السعر عندما لا يكون السعر محددًا.
+      </div>
+
+      <div class="filter-controls">
+        <div class="tabs-row" id="category-tabs">
+          <button class="filter-tab active" data-cat="all" onclick="setCategoryFilter('all', this)">كل الخدمات</button>
+          <button class="filter-tab" data-cat="printing" onclick="setCategoryFilter('printing', this)">الطباعة الرقمية</button>
+          <button class="filter-tab" data-cat="student" onclick="setCategoryFilter('student', this)">الخدمات الطلابية</button>
+          <button class="filter-tab" data-cat="government" onclick="setCategoryFilter('government', this)">الخدمات العامة والحكومية (33 منصة)</button>
+        </div>
+
+        <div class="library-toolbar">
+          <input type="search" id="service-search-input" class="form-control" placeholder="ابحث باسم الخدمة أو المنصة (مثال: أبشر، قوى، ناجز، طباعة، بحث)..." oninput="renderServicesGrid()" />
+          <select id="domain-filter-select" class="form-control" onchange="renderServicesGrid()">
+            <option value="all">جميع المحاور (7 محاور / 33 منصة)</option>
+            <option value="1. البوابة والدخول الموحد والبيانات">1. البوابة والدخول الموحد والبيانات</option>
+            <option value="2. خدمات الداخلية والأحوال الشخصية والمرور">2. خدمات الداخلية والأحوال الشخصية والمرور</option>
+            <option value="3. الخدمات العدلية والقضائية والتوثيق">3. الخدمات العدلية والقضائية والتوثيق</option>
+            <option value="4. سوق العمل والتأمينات والمهارات">4. سوق العمل والتأمينات والمهارات</option>
+            <option value="5. الدعم والحماية الاجتماعية والإسكان">5. الدعم والحماية الاجتماعية والإسكان</option>
+            <option value="6. قطاع الأعمال والتجارة والزكاة والجمارك">6. قطاع الأعمال والتجارة والزكاة والجمارك</option>
+            <option value="7. الصحة والتعليم والخدمات العامة">7. الصحة والتعليم والخدمات العامة</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="services-grid" class="cards-grid"></div>
+
+      <div class="cart-bar" id="cart-summary-bar">
+        <div class="cart-bar-text" id="cart-bar-status">
+          في سلتك الآن: 0 خدمة. لا يتم تحصيل مبلغ قبل اعتماد السعر.
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-accent btn-sm" onclick="openCartModal()">عرض السلة</button>
+          <button class="btn btn-outline btn-sm" style="background:#ffffff;" onclick="scrollToSection('order-form-section')">الانتقال لنموذج الطلب</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Smart Print Calculator -->
+  <section id="calculator-section" class="section" style="padding-top: 8px;">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">حاسبة الطباعة الذكية</div>
+        <h2 class="section-title">احسب طلب الطباعة الرقمية مسبقاً</h2>
+        <p class="section-sub">تعتمد على جدول الأسعار المحدّث من الإدارة، وتنقل المواصفات كاملة إلى السلة بضغطة واحدة.</p>
+      </div>
+
+      <div class="panel-card">
+        <div class="form-grid-3">
+          <div class="field-group">
+            <label class="field-label" for="calc-size">المقاس</label>
+            <select id="calc-size" class="form-control" onchange="recalculatePrint()">
+              <option value="A4">A4</option>
+              <option value="A3">A3</option>
+              <option value="A5">A5</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="calc-color">نوع الطباعة (اللون)</label>
+            <select id="calc-color" class="form-control" onchange="recalculatePrint()">
+              <option value="bw">أبيض وأسود</option>
+              <option value="color">ملون</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="calc-sides">الوجه</label>
+            <select id="calc-sides" class="form-control" onchange="recalculatePrint()">
+              <option value="single">وجه واحد</option>
+              <option value="double">وجهين</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="calc-pages">عدد الصفحات (حد أدنى 1)</label>
+            <input type="number" id="calc-pages" class="form-control" min="1" value="10" oninput="recalculatePrint()" />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="calc-copies">عدد النسخ (حد أدنى 1)</label>
+            <input type="number" id="calc-copies" class="form-control" min="1" value="1" oninput="recalculatePrint()" />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="calc-finishing">التغليف والإنهاء</label>
+            <select id="calc-finishing" class="form-control" onchange="recalculatePrint()">
+              <option value="none">بدون</option>
+              <option value="thermal">تغليف حراري</option>
+              <option value="spiral">سلك / حلزوني</option>
+              <option value="staple">تدبيس</option>
+              <option value="punch">تخريم</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:4px; margin-bottom:10px; font-size:13px; color:var(--ink-secondary);">
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+            <span>طريقة احتساب التغليف والإنهاء:</span>
+            <select id="calc-finish-mode" class="form-control" style="width:auto; padding:5px 10px; font-size:12.5px;" onchange="recalculatePrint()">
+              <option value="per_copy">لكل نسخة</option>
+              <option value="per_batch">للطلب كامل (مرة واحدة)</option>
+            </select>
+          </label>
+          <span id="calc-breakdown-display" style="font-weight:700; color:var(--ink-primary);">الطباعة: 0.00 ر.س + الإنهاء: 0.00 ر.س</span>
+        </div>
+
+        <div class="calc-summary-box">
+          <div>
+            <div style="font-size:13px; color:var(--ink-muted);">السعر التقديري الفوري</div>
+            <div style="font-size:21px; font-weight:800; color:var(--brand-primary);" id="calc-total-display">0.00 ر.س</div>
+            <div style="font-size:12.5px; color:var(--ink-secondary);" id="calc-turnaround-display">المدة المتوقعة: من 15 دقيقة إلى ساعتين، بحسب حجم الطلب</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="resetCalculatorDefaults()">إعادة ضبط</button>
+            <button type="button" class="btn btn-primary" onclick="addCalculatorToCart()">
+              أضف تفاصيل الطباعة إلى السلة
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section id="how-it-works" class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">بخطوات بسيطة</div>
+        <h2 class="section-title">من الطلب إلى الإنجاز</h2>
+      </div>
+      <div class="steps-grid">
+        <div class="process-card">
+          <div class="process-num">01</div>
+          <h3 style="margin:0 0 6px; font-size:17px;">أرسل طلبك</h3>
+          <p style="margin:0; font-size:13.5px; color:var(--ink-secondary);">اختر الخدمة واكتب التفاصيل وبيانات التواصل وأرفق ملفك إن وُجد.</p>
+        </div>
+        <div class="process-card">
+          <div class="process-num">02</div>
+          <h3 style="margin:0 0 6px; font-size:17px;">نتواصل معك</h3>
+          <p style="margin:0; font-size:13.5px; color:var(--ink-secondary);">نراجع الطلب ونتواصل معك لتأكيد التفاصيل والتكلفة قبل بدء التنفيذ.</p>
+        </div>
+        <div class="process-card">
+          <div class="process-num">03</div>
+          <h3 style="margin:0 0 6px; font-size:17px;">تابع التنفيذ</h3>
+          <p style="margin:0; font-size:13.5px; color:var(--ink-secondary);">يُسجَّل طلبك برقم مرجعي ويمكن لفريق العمل تحديث حالته وملاحظاته.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Order Submission Form -->
+  <section id="order-form-section" class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">نموذج الطلب</div>
+        <h2 class="section-title">ما الخدمة التي تحتاجها؟</h2>
+        <p class="section-sub">أدخل معلومات التواصل ووصفًا مختصرًا. سنحفظ الطلب في النظام ونرسل لك رقمًا لمتابعته.</p>
+      </div>
+
+      <div class="security-banner">
+        تنبيه أمني: لا تُرسل كلمات المرور أو رموز التحقق أو بيانات الدخول الحكومية أو البنكية. نحتاج فقط معلومات التواصل وتفاصيل الخدمة.
+      </div>
+
+      <div class="panel-card">
+        <div id="order-form-cart-preview" style="display:none; margin-bottom:16px; padding:12px 14px; border-radius:var(--radius-md); background:var(--bg-subtle); border:1px solid var(--border-medium);"></div>
+
+        <form id="order-submit-form" onsubmit="handleOrderSubmit(event)" novalidate>
+          <div class="hidden-honeypot">
+            <label for="hp-website">اترك هذا الحقل فارغًا</label>
+            <input type="text" id="hp-website" name="hp-website" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label class="field-label" for="order-fullname">الاسم الكامل *</label>
+              <input type="text" id="order-fullname" class="form-control" required placeholder="مثال: عبدالله محمد" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="order-mobile">رقم الجوال *</label>
+              <input type="tel" id="order-mobile" class="form-control" required inputmode="tel" autocomplete="tel" maxlength="16" placeholder="05XXXXXXXX" />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="order-service-select">الخدمة المطلوبة (بالإضافة إلى عناصر السلة إن وُجدت)</label>
+            <select id="order-service-select" class="form-control">
+              <option value="">— اختر خدمة أو اعتمد عناصر السلة فقط —</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="order-details">تفاصيل الطلب *</label>
+            <textarea id="order-details" rows="4" class="form-control" required placeholder="اكتب وصفًا واضحًا للخدمة أو الملاحظات المطلوبة..."></textarea>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="order-attachment">إرفاق ملف (اختياري — PDF, DOCX, PNG, JPG حتى 20MB)</label>
+            <label class="field-label" for="order-department">القسم المختص</label><select id="order-department" class="form-control" required><option value="printing">الطباعة الرقمية</option><option value="student">الخدمات الطلابية</option><option value="government">الخدمات الحكومية (إرشاد)</option><option value="stationery">القرطاسية والأعمال الفنية</option></select><label class="field-label" for="order-payment">طريقة الدفع المفضلة (لا تحصيل الآن)</label><select id="order-payment" class="form-control"><option value="quote">عرض سعر أولاً</option><option value="cod">عند الاستلام</option><option value="bank">تحويل بنكي</option><option value="mada">مدى</option><option value="applepay">Apple Pay</option><option value="visa">Visa</option><option value="mastercard">Mastercard</option></select><input type="file" id="order-attachment" class="form-control" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" /><output id="attachment-size"></output><progress id="upload-progress" max="100" value="0" hidden></progress>
+            <div style="font-size:12px; color:var(--ink-muted); margin-top:4px;">
+              في حال تعذر رفع ملف كبير أو واجهتك صعوبة، يمكنك إرسال التفاصيل عبر واتساب المباشر.
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label style="display:flex; align-items:flex-start; gap:8px; font-size:13.5px; cursor:pointer;">
+              <input type="checkbox" id="order-privacy-agree" required style="margin-top:4px;" />
+              <span>
+                قرأت <button type="button" onclick="openLegalModal('privacy')" style="background:none; border:none; color:var(--brand-primary); font-weight:700; text-decoration:underline; cursor:pointer; padding:0;">سياسة الخصوصية</button> وأفهم أن بياناتي ستُستخدم لمعالجة الطلب والتواصل بشأنه، وأنه لا يتم تحصيل مبلغ قبل مراجعة الطلب واعتماد السعر.
+              </span>
+            </label>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <button type="submit" id="order-submit-btn" class="btn btn-primary">إرسال الطلب</button>
+            <a id="form-whatsapp-fallback" href="#" target="_blank" rel="noopener" class="btn btn-whatsapp">إرسال التفاصيل عبر واتساب</a>
+          </div>
+        </form>
+
+        <div id="order-receipt-box" style="display:none; margin-top:20px; padding:18px; border-radius:var(--radius-md); background:var(--ok-bg); border:1px solid #a7f3d0; color:var(--ok-ink);">
+          <div style="font-weight:800; font-size:17px; margin-bottom:6px;">تم تسجيل طلبك بنجاح</div>
+          <div style="font-size:14px; margin-bottom:10px;">
+            رقمك المرجعي: <strong id="receipt-ref-code" style="font-size:16px;"></strong>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="copyReceiptRef()">نسخ الرقم المرجعي</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="printOrderReceipt()">طباعة / حفظ الإيصال</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="jumpToTrackWithReceipt()">متابعة الطلب الآن</button>
+            <a id="receipt-whatsapp-link" href="#" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">إرسال التفاصيل عبر واتساب</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Order Tracking -->
+  <section id="tracking-section" class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">متابعة الطلب / طلباتي</div>
+        <h2 class="section-title">تحقق من حالة طلبك</h2>
+        <p class="section-sub">أدخل الرقم المرجعي ورقم الجوال اللذين استخدمتهما عند إرسال الطلب.</p>
+      </div>
+
+      <div class="panel-card">
+        <form onsubmit="handleTrackOrder(event)" class="form-grid-2" style="align-items:end;">
+          <div class="field-group" style="margin-bottom:0;">
+            <label class="field-label" for="track-ref-input">الرقم المرجعي</label>
+            <input type="text" id="track-ref-input" class="form-control" required placeholder="مثال: RW-20261129-A1B2C3D4" />
+          </div>
+          <div class="field-group" style="margin-bottom:0;">
+            <label class="field-label" for="track-mobile-input">رقم الجوال</label>
+            <input type="tel" id="track-mobile-input" class="form-control" required inputmode="tel" autocomplete="tel" maxlength="16" placeholder="05XXXXXXXX" />
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <button type="submit" class="btn btn-primary">بحث ومتابعة</button>
+          </div>
+        </form>
+
+        <div id="tracking-result-box" style="margin-top:18px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq-section" class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">إجابات سريعة</div>
+        <h2 class="section-title">الأسئلة الشائعة</h2>
+      </div>
+
+      <div class="faq-item open">
+        <button type="button" class="faq-q" onclick="toggleFaq(this)">
+          <span>كيف أرسل طلب الخدمة؟</span>
+          <span>＋</span>
+        </button>
+        <div class="faq-a">اختر الخدمة أو أضفها إلى السلة، واكتب بيانات التواصل ووصفًا مختصرًا، ثم أرسل النموذج. سيظهر لك رقم مرجعي بعد التسجيل.</div>
+      </div>
+
+      <div class="faq-item">
+        <button type="button" class="faq-q" onclick="toggleFaq(this)">
+          <span>هل إرسال النموذج يعني بدء تنفيذ الخدمة أو تحصيل مبلغ مالي؟</span>
+          <span>＋</span>
+        </button>
+        <div class="faq-a">لا. النموذج طلب تسجيل ومراجعة وتنسيق. يتم توضيح نطاق الخدمة والسعر ومدة التنفيذ ولا يتم تحصيل أي مبلغ قبل مراجعة الطلب واعتماد السعر.</div>
+      </div>
+
+      <div class="faq-item">
+        <button type="button" class="faq-q" onclick="toggleFaq(this)">
+          <span>كيف أتابع طلبي؟</span>
+          <span>＋</span>
+        </button>
+        <div class="faq-a">افتح قسم «متابعة الطلب / طلباتي» وأدخل الرقم المرجعي ورقم الجوال اللذين استخدمتهما عند الإرسال لاستعراض الخط الزمني للحالة وملاحظات الإدارة والموافقة على السعر.</div>
+      </div>
+
+      <div class="faq-item">
+        <button type="button" class="faq-q" onclick="toggleFaq(this)">
+          <span>هل أرسل كلمة المرور أو بيانات حسابي؟</span>
+          <span>＋</span>
+        </button>
+        <div class="faq-a">لا. لا ترسل كلمات مرور أو رموز تحقق أو بيانات دخول حكومية أو مصرفية. النموذج لا يحتاجها ولا يطلبها مطلقًا.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact & Complaints -->
+  <section id="contact-section" class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">تواصل وشكاوى</div>
+        <h2 class="section-title">هل لديك استفسار أو ملاحظة أو شكوى؟</h2>
+        <p class="section-sub">تواصل معنا مباشرة عبر النموذج أو عبر الواتساب المعتمد.</p>
+      </div>
+
+      <div class="panel-card">
+        <form onsubmit="handleContactSubmit(event)">
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label class="field-label" for="contact-name">الاسم *</label>
+              <input type="text" id="contact-name" class="form-control" required />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="contact-mobile">رقم الجوال *</label>
+              <input type="tel" id="contact-mobile" class="form-control" required inputmode="tel" autocomplete="tel" maxlength="16" />
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="contact-message">الرسالة / الاستفسار / الشكوى *</label>
+            <textarea id="contact-message" rows="3" class="form-control" required></textarea>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary">إرسال الرسالة</button>
+            <a id="contact-whatsapp-btn" href="#" target="_blank" rel="noopener" class="btn btn-whatsapp">تواصل عبر واتساب</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Admin Portal Section (/admin / الإدارة) -->
+  <section id="admin-section" class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">لوحة الإدارة والتحكم اليدوي</div>
+        <h2 class="section-title">إدارة الطلبات والأسعار والخدمات والإعدادات</h2>
+        <p class="section-sub">تُحفظ الطلبات والإعدادات مركزيًا. كلمة مرور الإدارة تُضبط على الخادم ولا تُحفظ في المتصفح.</p>
+      </div>
+
+      <div id="admin-login-box" class="admin-shell" style="max-width:460px;">
+        <h3 style="margin:0 0 10px; color:var(--brand-primary);">تسجيل دخول الإدارة والموظفين</h3>
+        <p style="font-size:13px; color:var(--ink-secondary); margin:0 0 14px;">
+          أدخل كلمة مرور الإدارة التي ضُبطت على الخادم. تتطلب لوحة الإدارة تشغيل الموقع مع الخادم المرفق.
+        </p>
+        <form onsubmit="handleAdminLogin(event)">
+          <div class="field-group">
+            <label class="field-label" for="admin-email-input">البريد الإلكتروني</label><input type="email" id="admin-email-input" class="form-control" autocomplete="username" required><label class="field-label" for="admin-passcode-input">كلمة مرور الإدارة</label>
+            <input type="password" id="admin-passcode-input" class="form-control" required autocomplete="current-password" placeholder="أدخل كلمة المرور..." />
+          </div>
+          <button type="submit" class="btn btn-primary">دخول لوحة الإدارة</button>
+        </form>
+      </div>
+
+      <div id="admin-dashboard-box" class="admin-shell" style="display:none;">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:16px; border-bottom:1px solid var(--border-light); padding-bottom:12px;">
+          <div>
+            <strong id="admin-active-role-label" style="font-size:16px; color:var(--brand-primary);"></strong>
+            <div style="font-size:12.5px; color:var(--ink-muted);">تُحفظ التعديلات على الخادم تلقائيًا، وتظهر طلبات العملاء في هذه اللوحة.</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" data-admin-tab="orders" onclick="switchAdminTab('orders')">إدارة الطلبات</button>
+            <button type="button" class="btn btn-outline btn-sm" data-admin-tab="pricing" onclick="switchAdminTab('pricing')">الأسعار والحاسبة</button>
+            <button type="button" class="btn btn-outline btn-sm" data-admin-tab="catalog" onclick="switchAdminTab('catalog')">الخدمات والمكتبة (33)</button>
+            <button type="button" class="btn btn-outline btn-sm" data-admin-tab="settings" onclick="switchAdminTab('settings')">الأرقام والبيانات</button>
+            <button type="button" class="btn btn-outline btn-sm" data-admin-tab="staff" onclick="switchAdminTab('staff')">حساب الإدارة</button>
+            <button type="button" class="btn btn-outline btn-sm" data-admin-tab="inquiries" onclick="switchAdminTab('inquiries')">الاستفسارات والشكاوى</button>
+            <button type="button" class="btn btn-outline btn-sm" data-admin-tab="backup" onclick="switchAdminTab('backup')">النسخ الاحتياطي وسجل التعديلات</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="handleAdminLogout()">تسجيل الخروج</button>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="admin-stats-grid"></div>
+
+        <!-- Admin Tab 1: Orders -->
+        <div id="admin-tab-orders">
+          <div class="form-grid-3" style="margin-bottom:12px;">
+            <input type="search" id="admin-order-search" class="form-control" placeholder="بحث بالرقم المرجعي أو الاسم أو الجوال..." oninput="renderAdminOrders()" />
+            <select id="admin-order-status-filter" class="form-control" onchange="renderAdminOrders()">
+              <option value="all">كل الحالات</option>
+              <option value="تم استلام الطلب">تم استلام الطلب</option>
+              <option value="تم تحديد السعر والتفاصيل">تم تحديد السعر والتفاصيل</option>
+              <option value="قيد التنفيذ">قيد التنفيذ</option>
+              <option value="جاهز للتسليم / مكتمل">جاهز للتسليم / مكتمل</option>
+            </select>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="exportOrdersCSV()">تصدير CSV</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>الرقم المرجعي</th>
+                  <th>العميل والجوال</th>
+                  <th>الخدمة والتفاصيل</th>
+                  <th>الأولوية والحالة</th>
+                  <th>السعر النهائي والمدة</th>
+                  <th>ملاحظات العميل والداخلية</th>
+                  <th>إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="admin-orders-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Admin Tab 2: Pricing & Calculator -->
+        <div id="admin-tab-pricing" style="display:none;">
+          <h4 style="margin:0 0 10px;">تعديل أسعار حاسبة الطباعة الرقمية</h4>
+          <div class="form-grid-3" id="admin-calc-rates-form"></div>
+          <button type="button" class="btn btn-primary" onclick="saveCalculatorRates()">حفظ أسعار الحاسبة</button>
+        </div>
+
+        <!-- Admin Tab 3: Catalog & 32 Platforms -->
+        <div id="admin-tab-catalog" style="display:none;">
+          <h4 style="margin:0 0 10px;">إضافة أو تعديل أو تعطيل الخدمات والمنصات</h4>
+          <form onsubmit="handleAddOrUpdateService(event)" class="panel-card" style="margin-bottom:14px;">
+            <div class="form-grid-3">
+              <div class="field-group">
+                <label class="field-label">اسم الخدمة / المنصة</label>
+                <input type="text" id="adm-srv-title" class="form-control" required />
+              </div>
+              <div class="field-group">
+                <label class="field-label">التصنيف</label>
+                <select id="adm-srv-cat" class="form-control">
+                  <option value="printing">الطباعة الرقمية</option>
+                  <option value="student">الخدمات الطلابية</option>
+                  <option value="government">الخدمات العامة والحكومية</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label">المحور (للمكتبة الموسّعة)</label>
+                <input type="text" id="adm-srv-domain" class="form-control" value="7. الصحة والتعليم والخدمات العامة" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">السعر (أو اتركه «عرض سعر»)</label>
+                <input type="text" id="adm-srv-price" class="form-control" value="عرض سعر" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">المدة المتوقعة</label>
+                <input type="text" id="adm-srv-turnaround" class="form-control" value="من 24 إلى 48 ساعة" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">ما يُفضّل تجهيزه قبل الطلب</label>
+                <input type="text" id="adm-srv-prep" class="form-control" value="توضيح المطلوب والمستندات الداعمة دون كلمات مرور" />
+              </div>
+            </div>
+            <div class="field-group">
+              <label class="field-label">وصف مختصر</label>
+              <input type="text" id="adm-srv-desc" class="form-control" required />
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">إضافة خدمة جديدة</button>
+          </form>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>الخدمة / المنصة</th>
+                  <th>التصنيف والمحور</th>
+                  <th>السعر</th>
+                  <th>المدة</th>
+                  <th>الحالة</th>
+                  <th>تحكم</th>
+                </tr>
+              </thead>
+              <tbody id="admin-services-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Admin Tab 4: Settings & Numbers -->
+        <div id="admin-tab-settings" style="display:none;">
+          <h4 style="margin:0 0 10px;">تعديل بيانات المنصة وأرقام التواصل والواتساب</h4>
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label class="field-label">اسم المنصة</label>
+              <input type="text" id="set-brand-name" class="form-control" />
+            </div>
+            <div class="field-group">
+              <label class="field-label">العبارة التعريفية والشعار</label>
+              <input type="text" id="set-brand-sub" class="form-control" />
+            </div>
+            <div class="field-group">
+              <label class="field-label">رقم الواتساب الأساسي (بالصيغة الدولية مثل 9665XXXXXXXX)</label>
+              <input type="text" id="set-whatsapp" class="form-control" />
+            </div>
+            <div class="field-group">
+              <label class="field-label">رقم التواصل / الدعم / الفرع</label>
+              <input type="text" id="set-support-phone" class="form-control" />
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label">تنويه الكتالوج العلوي</label>
+            <input type="text" id="set-catalog-notice" class="form-control" />
+          </div>
+          <p class="notice-banner" style="margin-top:12px;">ترسل الطلبات والاستفسارات إلى خادم الموقع مباشرة، ولا تُحفظ مفاتيح أو روابط مزامنة سرية في المتصفح.</p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="savePlatformSettings()">حفظ إعدادات المنصة والأرقام</button>
+          </div>
+        </div>
+
+        <!-- Admin Tab 5: Server-managed account -->
+        <div id="admin-tab-staff" style="display:none;">
+          <h4>حسابات الفريق وصلاحياته</h4><p>حدد القسم والصلاحيات لكل حساب. تعديل الحساب يلغي جلساته السابقة.</p>
+          <form id="team-form"><label>البريد الإلكتروني<input class="form-control" id="team-email" type="email" required></label><label>الاسم<input class="form-control" id="team-name" required maxlength="120"></label><label>كلمة المرور الجديدة (اتركها فارغة للتعديل دون تغييرها)<input class="form-control" id="team-password" type="password" minlength="12" autocomplete="new-password"></label><label>الدور<select class="form-control" id="team-role"><option value="staff">موظف</option><option value="manager">مدير</option></select></label><label>القسم<select class="form-control" id="team-dept"><option value="printing">الطباعة الرقمية</option><option value="student">الخدمات الطلابية</option><option value="government">الخدمات الحكومية</option><option value="stationery">القرطاسية والأعمال الفنية</option></select></label><label>رقم عمل واتساب (اختياري)<input class="form-control" id="team-phone" type="tel"></label><label><input type="checkbox" id="team-active" checked> الحساب نشط</label><fieldset id="team-perms"><legend>الصلاحيات</legend></fieldset><button class="btn btn-primary" type="submit">حفظ الحساب</button><button class="btn btn-outline" type="reset">حساب جديد</button></form><div id="team-list"></div>
+          <div id="routing-form" hidden><h4>توجيه الطلبات تلقائيًا</h4><p>اختر بريد مختص نشط من القسم نفسه. تبقى الطلبات دون إسناد إن لم يوجد مختص صالح.</p><div id="routing-fields"></div><button class="btn btn-primary" id="save-routing">حفظ التوجيه</button></div>
+        </div>
+
+        <!-- Admin Tab: Inquiries & Complaints -->
+        <div id="admin-tab-inquiries" style="display:none;">
+          <h4 style="margin:0 0 10px;">رسائل التواصل والاستفسارات والشكاوى الواردة</h4>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>الوقت</th>
+                  <th>الاسم والجوال</th>
+                  <th>الرسالة</th>
+                  <th>الحالة</th>
+                  <th>إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="admin-inquiries-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Admin Tab 6: Backup & Audit Log -->
+        <div id="admin-tab-backup" style="display:none;">
+          <h4 style="margin:0 0 10px;">النسخ الاحتياطي والاستعادة (JSON)</h4>
+          <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:18px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="downloadBackupJSON()">تصدير نسخة احتياطية JSON</button>
+            <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+              استعادة من ملف JSON
+              <input type="file" accept=".json" style="display:none;" onchange="restoreBackupJSON(event)" />
+            </label>
+          </div>
+
+          <h4 style="margin:0 0 10px;">سجل التعديلات (Audit Trail)</h4>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>الوقت</th>
+                  <th>المنفّذ</th>
+                  <th>الإجراء والتفاصيل</th>
+                </tr>
+              </thead>
+              <tbody id="admin-audit-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <div style="font-weight:800; font-size:15px;" id="footer-brand-name">ركن الوسطى للخدمات والطباعة الرقمية</div>
+        <div style="font-size:12.5px; color:#f6f1ed;" id="footer-copyright">© 2026 ركن الوسطى للخدمات والطباعة الرقمية</div>
+      </div>
+      <div class="footer-links">
+        <button type="button" onclick="scrollToSection('services-section')">الخدمات</button>
+        <button type="button" onclick="openCartModal()">السلة</button>
+        <button type="button" onclick="scrollToSection('tracking-section')">متابعة الطلب</button>
+        <button type="button" onclick="scrollToSection('contact-section')">تواصل وشكاوى</button>
+        <button type="button" onclick="openLegalModal('privacy')">الخصوصية</button>
+        <button type="button" onclick="openLegalModal('terms')">الشروط</button>
+        <button type="button" onclick="openAdminSection()">الإدارة</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Cart Modal -->
+  <div id="cart-modal" class="modal-backdrop" onclick="if(event.target===this) closeCartModal()">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0; color:var(--brand-primary);">سلة الطلبات</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeCartModal()">إغلاق</button>
+      </div>
+      <div class="notice-banner" style="margin-bottom:12px;">
+        لا يتم تحصيل أي مبلغ قبل مراجعة الطلب واعتماد السعر النهائي معك.
+      </div>
+      <div id="cart-items-list"></div>
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:16px; border-top:1px solid var(--border-light); padding-top:12px;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="clearCart()">تفريغ السلة</button>
+        <button type="button" class="btn btn-primary" onclick="closeCartModal(); scrollToSection('order-form-section');">إتمام إرسال الطلب</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Legal Modal -->
+  <div id="legal-modal" class="modal-backdrop" onclick="if(event.target===this) closeLegalModal()">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 id="legal-modal-title" style="margin:0; color:var(--brand-primary);"></h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeLegalModal()">إغلاق</button>
+      </div>
+      <div id="legal-modal-body" style="font-size:14px; color:var(--ink-secondary);"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast-box" class="toast-box"></div>
+
+  <script>
+    const STORAGE_KEY = "rukn_alwasata_state_v1";
+
+    const EXTENDED_PLATFORMS = [
+      // 1. البوابة والدخول الموحد والبيانات
+      { domain: "1. البوابة والدخول الموحد والبيانات", title: "النفاذ الوطني الموحد (نفاذ)", desc: "مساندة وإرشاد في خدمات التحقق من الهوية الرقمية وتوثيق المعاملات والربط مع المنصات الحكومية والبنكية المعتمدة.", prep: "تجهيز الهوية أو رقم الجوال المرتبط دون إرسال كلمات مرور أو رموز تحقق." },
+      { domain: "1. البوابة والدخول الموحد والبيانات", title: "المنصة الوطنية الموحدة (GOV.SA)", desc: "الاستدلال والبحث في الدليل المركزي الشامل للخدمات الحكومية والأنظمة والسياسات والمعلومات.", prep: "تحديد اسم الجهة أو موضوع الخدمة المطلوب الاستعلام عنها." },
+      { domain: "1. البوابة والدخول الموحد والبيانات", title: "تطبيق توكلنا", desc: "إرشاد ومساعدة في استعراض المحفظة الرقمية للوثائق والهويات والتصاريح والبيانات الصحية والتعليمية والمرورية.", prep: "تحديد الخدمة المطلوبة بدقة دون مشاركة أي بيانات دخول سرية." },
+      { domain: "1. البوابة والدخول الموحد والبيانات", title: "منصة بياناتي", desc: "مساندة في استعراض وإدارة ومشاركة البيانات الشخصية والوثائق الرسمية الموثقة رقمياً.", prep: "توضيح نوع الوثيقة أو البيان المطلوب معالجته." },
+
+      // 2. خدمات الداخلية والأحوال الشخصية والمرور
+      { domain: "2. خدمات الداخلية والأحوال الشخصية والمرور", title: "منصة أبشر أفراد", desc: "إرشاد ومساندة في خدمات الهوية الوطنية، سجل الأسرة، المواليد والوفيات، الجوازات، الإقامات، التأشيرات، الرخص، والمخالفات المرورية.", prep: "تحديد نوع المعاملة وتجهيز المستندات أو البيانات المطلوبة للمراجعة." },
+      { domain: "2. خدمات الداخلية والأحوال الشخصية والمرور", title: "منصة أبشر أعمال", desc: "مساندة في إدارة المنشآت والمفوضين، إصدار وتجديد الإقامات للعمالة، التأشيرات، نقل الخدمات، وتحديث بيانات المركبات والمنشأة.", prep: "تجهيز بيانات المنشأة ورقم السجل أو الإقامة المطلوب إجراء الخدمة لها." },
+      { domain: "2. خدمات الداخلية والأحوال الشخصية والمرور", title: "منصة أبشر سفر", desc: "تسهيل إجراءات المسافرين والمنافذ والبيانات المرتبطة بالسفر والعبور.", prep: "توضيح موعد السفر والبيانات العامة المتعلقة بالإجراء." },
+
+      // 3. الخدمات العدلية والقضائية والتوثيق
+      { domain: "3. الخدمات العدلية والقضائية والتوثيق", title: "منصة ناجز", desc: "إرشاد في خدمات الوكالات الإلكترونية (إصدار، فسخ، استعلام)، المحاكم والدعاوى، الجلسات عن بُعد، التنفيذ، العقارات، والعقود.", prep: "تجهيز ملخص الطلب وأرقام الأطراف أو الصكوك ذات العلاقة." },
+      { domain: "3. الخدمات العدلية والقضائية والتوثيق", title: "منصة نافذ", desc: "مساندة في تنظيم وإدارة السندات التنفيذية الإلكترونية (مثل السند لأمر) والعقود المرتبطة بها.", prep: "تجهيز بيانات السند أو العقد وشروطه الأساسية للمراجعة." },
+      { domain: "3. الخدمات العدلية والقضائية والتوثيق", title: "التوثيق / الموثقون المعتمدون", desc: "إرشاد وتنسيق لتوثيق الوكالات والعقود والإقرارات والتصرفات النظامية عبر الجهات المعتمدة.", prep: "تجهيز الهويات والبيانات النظامية المطلوبة للتوثيق." },
+
+      // 4. سوق العمل والتأمينات والمهارات
+      { domain: "4. سوق العمل والتأمينات والمهارات", title: "منصة قوى", desc: "مساندة في عقود العمل، نقل الخدمات، رخص العمل، التوطين ونطاقات المنشآت، اللوائح التنظيمية، وحاسبات نظام العمل.", prep: "تجهيز بيانات المنشأة أو العامل وتفاصيل الطلب." },
+      { domain: "4. سوق العمل والتأمينات والمهارات", title: "منصة مساند", desc: "مساندة في استقدام العمالة المنزلية وذوي الإعاقة، استعراض المكاتب والشركات المعتمدة، وتوثيق العقود ونقل الخدمات.", prep: "تحديد نوع العمالة والمواصفات أو رقم العقد المطلوب متابعته." },
+      { domain: "4. سوق العمل والتأمينات والمهارات", title: "التأمينات الاجتماعية (تأميناتي)", desc: "إرشاد في تسجيل المشتركين، المدد والأجور، شهادات الاشتراك والتعريف بالمعاش، التقاعد، ساند، والإصابات المهنية.", prep: "تحديد نوع الشهادة أو الخدمة التأمينية المطلوبة." },
+      { domain: "4. سوق العمل والتأمينات والمهارات", title: "منصة مدد", desc: "مساندة في حماية الأجور، رفع مسيرات الرواتب، وإدارة الرواتب للمنشآت.", prep: "تجهيز ملفات الرواتب أو بيانات المنشأة وفق المتطلبات." },
+      { domain: "4. سوق العمل والتأمينات والمهارات", title: "منصة بحر", desc: "مساندة في تنظيم عقود العمل المرن والعمل عن بُعد والفرص المرتبطة بهما.", prep: "توضيح طبيعة التعاقد والبيانات الأساسية المطلوبة." },
+      { domain: "4. سوق العمل والتأمينات والمهارات", title: "منصة جدارات", desc: "مساندة في التوظيف، بناء السير الذاتية، التقييم والاختبارات المهنية، والربط بالفرص الوظيفية في القطاعين العام والخاص.", prep: "تجهيز المؤهلات والخبرات والسيرة الذاتية المحدثة." },
+      { domain: "4. سوق العمل والتأمينات والمهارات", title: "منصة اعتماد", desc: "إرشاد في إدارة الميزانيات، المنافسات والمشتريات الحكومية، العقود، المستحقات المالية، والمدفوعات.", prep: "تجهيز رقم المنافسة أو العقد وتفاصيل الاستفسار أو الإجراء." },
+
+      // 5. الدعم والحماية الاجتماعية والإسكان
+      { domain: "5. الدعم والحماية الاجتماعية والإسكان", title: "الضمان الاجتماعي المطور", desc: "إرشاد ومساندة في دراسة الأهلية والاستحقاق ومتابعة المعاشات وبرامج التأهيل والتمكين.", prep: "تجهيز البيانات الأساسية والاعتراضات أو المستندات الداعمة إن وُجدت." },
+      { domain: "5. الدعم والحماية الاجتماعية والإسكان", title: "حساب المواطن", desc: "مساندة في تحديث البيانات وتقديم الاعتراضات أو المستندات الداعمة وفق الضوابط المعتمدة.", prep: "تجهيز تفاصيل التحديث أو المستند المطلوب رفعه." },
+      { domain: "5. الدعم والحماية الاجتماعية والإسكان", title: "منصة سكني", desc: "إرشاد في برامج الدعم السكني، حجز الوحدات والأراضي السكنية، التمويل العقاري، والمستشار العقاري.", prep: "تحديد البرنامج السكني أو الاستحقاق المطلوب متابعته." },
+      { domain: "5. الدعم والحماية الاجتماعية والإسكان", title: "منصة إيجار", desc: "مساندة في توثيق عقود الإيجار السكنية والتجارية كسندات تنفيذية معتمدة وحفظ حقوق الأطراف.", prep: "تجهيز بيانات المؤجر والمستأجر والوحدة العقارية وشروط العقد." },
+      { domain: "5. الدعم والحماية الاجتماعية والإسكان", title: "منصة إحكام", desc: "مساندة في استقبال طلبات تملك العقارات وتعديلها واستكمال إجراءات النظر فيها.", prep: "تجهيز الوثائق والكروكيات والبيانات العقارية ذات الصلة." },
+
+      // 6. قطاع الأعمال والتجارة والزكاة والجمارك
+      { domain: "6. قطاع الأعمال والتجارة والزكاة والجمارك", title: "منصة المركز السعودي للأعمال", desc: "مساندة في تأسيس وممارسة الأنشطة التجارية، حجز الأسماء التجارية، إصدار وتجديد السجلات التجارية، وفتح الملفات.", prep: "تجهيز النشاط التجاري والاسم المقترح وبيانات التأسيس." },
+      { domain: "6. قطاع الأعمال والتجارة والزكاة والجمارك", title: "منصة معروف", desc: "مساندة في توثيق المتاجر الإلكترونية وبناء الثقة التجارية والرقمية.", prep: "تجهيز رابط المتجر أو بيانات السجل والمنصة." },
+      { domain: "6. قطاع الأعمال والتجارة والزكاة والجمارك", title: "هيئة الزكاة والضريبة والجمارك (ZATCA)", desc: "إرشاد ومساندة في الإقرارات الزكوية والضريبية، ضريبة القيمة المضافة، الفوترة الإلكترونية، والتخليص الجمركي.", prep: "تجهيز الفترة الضريبية أو البيان الجمركي والمستندات المحاسبية." },
+      { domain: "6. قطاع الأعمال والتجارة والزكاة والجمارك", title: "الهيئة السعودية للملكية الفكرية (SAIP)", desc: "مساندة في تسجيل وحماية العلامات التجارية، براءات الاختراع، حقوق المؤلف، والنماذج الصناعية.", prep: "تجهيز وصف العلامة أو المصنف وفئة النشاط المطلوبة." },
+      { domain: "6. قطاع الأعمال والتجارة والزكاة والجمارك", title: "الهيئة العامة للمنشآت الصغيرة والمتوسطة (منشآت)", desc: "الاستدلال والمساندة في الخدمات الاستشارية، التمويل، التراخيص، وبرامج دعم وتمكين رواد الأعمال والمنشآت.", prep: "تحديد البرنامج أو الخدمة المطلوبة ووصف المنشأة." },
+
+      // 7. الصحة والتعليم والخدمات العامة
+      { domain: "7. الصحة والتعليم والخدمات العامة", title: "تطبيق صحتي", desc: "إرشاد في حجز المواعيد الطبية، الوصفات الإلكترونية، الإجازات المرضية، الاستشارات، ونتائج الفحوصات.", prep: "تحديد نوع الموعد أو الخدمة الصحية المطلوبة." },
+      { domain: "7. الصحة والتعليم والخدمات العامة", title: "منصة صحة", desc: "مساندة في الخدمات الصحية الإلكترونية للمنشآت والكوادر والمستفيدين مثل الإجازات والتقارير والتراخيص الصحية.", prep: "تجهيز البيانات والتفاصيل المتعلقة بالخدمة الصحية." },
+      { domain: "7. الصحة والتعليم والخدمات العامة", title: "منصة مدرستي", desc: "إرشاد ومساندة في متابعة التعليم عن بُعد، الدروس، الواجبات، والأنشطة التعليمية للطلاب والمعلمين وأولياء الأمور.", prep: "تحديد المرحلة الدراسية أو نوع المساعدة المطلوبة." },
+      { domain: "7. الصحة والتعليم والخدمات العامة", title: "منصة نور", desc: "مساندة في النتائج الدراسية، التسجيل، شؤون الطلاب، والبيانات التعليمية.", prep: "تجهيز بيانات الطالب والمرحلة المطلوبة دون كلمات مرور." },
+      { domain: "7. الصحة والتعليم والخدمات العامة", title: "منصة بلدي", desc: "مساندة في التراخيص التجارية والإنشائية، الشهادات الصحية، القرارات المساحية، وخدمات الأمانات والبلديات.", prep: "تجهيز بيانات الموقع أو الرخصة أو النشاط المطلوب." },
+      { domain: "7. الصحة والتعليم والخدمات العامة", title: "منصة إحسان", desc: "إرشاد وتيسير الوصول إلى برامج العمل الخيري والتبرعات الموثوقة في المجالات الإنسانية والاجتماعية والتنموية.", prep: "تحديد المجال أو البرنامج الخيري المطلوب الاستفسار عنه." }
+    ];
+
+    function buildDefaultState() {
+      const govServices = EXTENDED_PLATFORMS.map((p, idx) => ({
+        id: "gov-" + (idx + 1),
+        category: "government",
+        categoryLabel: "الخدمات العامة والحكومية",
+        domain: p.domain,
+        title: p.title,
+        desc: p.desc,
+        prep: p.prep,
+        price: "عرض سعر",
+        turnaround: "من 24 إلى 48 ساعة",
+        enabled: true
+      }));
+
+      const baseServices = [
+        {
+          id: "prt-1",
+          category: "printing",
+          categoryLabel: "الطباعة الرقمية",
+          domain: "الطباعة الرقمية",
+          title: "طباعة ملفات PDF والمستندات",
+          desc: "أبيض وأسود أو ملون، بمقاسات A4 وA3 وA5، مع خيارات التغليف والطباعة السريعة.",
+          prep: "تجهيز الملف بصيغة PDF أو مستند منسّق وتحديد المقاس واللون وعدد النسخ.",
+          price: "حسب الحاسبة",
+          turnaround: "من 15 دقيقة إلى ساعتين، بحسب حجم الطلب",
+          enabled: true,
+          isCalculatorTrigger: true
+        },
+        {
+          id: "stu-1",
+          category: "student",
+          categoryLabel: "الخدمات الطلابية",
+          domain: "الخدمات الطلابية",
+          title: "إعداد وتنسيق الأبحاث",
+          desc: "تنسيق وإخراج الأبحاث والتقارير وفق المتطلبات التي تزودنا بها.",
+          prep: "إرسال العناصر أو المسودة ودليل التنسيق أو المتطلبات الجامعية.",
+          price: "عرض سعر",
+          turnaround: "من 24 إلى 48 ساعة",
+          enabled: true
+        },
+        {
+          id: "stu-2",
+          category: "student",
+          categoryLabel: "الخدمات الطلابية",
+          domain: "الخدمات الطلابية",
+          title: "العروض التقديمية",
+          desc: "تنسيق عروض تقديمية منظمة بحسب موضوعك ومحتواك.",
+          prep: "تجهيز النصوص الأساسية والمحاور أو الشرائح المطلوبة.",
+          price: "عرض سعر",
+          turnaround: "من 24 إلى 48 ساعة",
+          enabled: true
+        },
+        {
+          id: "stu-3",
+          category: "student",
+          categoryLabel: "الخدمات الطلابية",
+          domain: "الخدمات الطلابية",
+          title: "السير الذاتية",
+          desc: "إعداد أو تنسيق السيرة الذاتية حسب بياناتك والوظيفة المستهدفة.",
+          prep: "تجهيز المؤهلات والخبرات والمهارات واللغة المطلوبة.",
+          price: "عرض سعر",
+          turnaround: "من 24 إلى 48 ساعة",
+          enabled: true
+        },
+        {
+          id: "stu-4",
+          category: "student",
+          categoryLabel: "الخدمات الطلابية",
+          domain: "الخدمات الطلابية",
+          title: "التسجيل في الجامعات والمنصات التعليمية",
+          desc: "مساندة وإرشاد في خطوات التسجيل وإعداد البيانات المطلوبة.",
+          prep: "تجهيز البيانات الأساسية والمستندات المطلوبة دون إرسال كلمات مرور.",
+          price: "عرض سعر",
+          turnaround: "من 24 إلى 48 ساعة",
+          enabled: true
+        },
+        ...govServices
+      ];
+
+      return {
+        settings: {
+          brandName: "ركن الوسطى للخدمات والطباعة الرقمية",
+          brandSub: "ركن الوسطى للخدمات | اطلب وتابع خدمتك — نسهّل عليك إنجاز طلبك",
+          copyright: "© 2026 ركن الوسطى للخدمات والطباعة الرقمية",
+          whatsapp: "",
+          supportPhone: "",
+          catalogNotice: "الأسعار والمدد قابلة للتحديث من الإدارة. يظهر عرض السعر عندما لا يكون السعر محددًا."
+        },
+        calcRates: {
+          A4_bw: 0.5,
+          A4_color: 2.0,
+          A3_bw: 1.0,
+          A3_color: 4.0,
+          A5_bw: 0.35,
+          A5_color: 1.5,
+          doubleDiscount: 0.85,
+          finishing: {
+            none: 0,
+            thermal: 5,
+            spiral: 10,
+            staple: 1,
+            punch: 2
+          }
+        },
+        services: baseServices,
+        cart: [],
+        orders: [],
+        staff: [],
+        auditLogs: [
+          {
+            time: "2026-11-29 02:00",
+            actor: "النظام",
+            action: "تهيئة البوابة المبدئية مع 33 منصة وخدمات الطباعة والطلاب."
+          }
+        ],
+        inquiries: [],
+        adminSession: null
+      };
+    }
+
+    function normalizeState(raw) {
+      const def = buildDefaultState();
+      if (!raw || typeof raw !== "object") return def;
+
+      const settings = Object.assign({}, def.settings, raw.settings && typeof raw.settings === "object" ? raw.settings : {});
+      if (settings.whatsapp === "966500000000") settings.whatsapp = "";
+      if (settings.supportPhone === "0500000000") settings.supportPhone = "";
+      delete settings.syncEndpoint;
+      delete settings.syncToken;
+
+      const rawRates = raw.calcRates && typeof raw.calcRates === "object" ? raw.calcRates : {};
+      const calcRates = Object.assign({}, def.calcRates, rawRates);
+      calcRates.finishing = Object.assign({}, def.calcRates.finishing, rawRates.finishing && typeof rawRates.finishing === "object" ? rawRates.finishing : {});
+
+      const services = Array.isArray(raw.services) ? raw.services : def.services;
+      const cart = Array.isArray(raw.cart) ? raw.cart : [];
+      const orders = Array.isArray(raw.orders) ? raw.orders.filter(o => o && o.ref !== "RW-2026-1001") : def.orders;
+      const staff = [];
+      const auditLogs = Array.isArray(raw.auditLogs) ? raw.auditLogs : def.auditLogs;
+      const inquiries = Array.isArray(raw.inquiries) ? raw.inquiries : [];
+      const adminSession = null;
+
+      return { settings, calcRates, services, cart, orders, staff, auditLogs, inquiries, adminSession };
+    }
+
+    async function apiRequest(path, options = {}) {
+      const response = await fetch(path, {
+        credentials: "same-origin",
+        ...options,
+        headers: { ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }), ...(options.headers || {}) }
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || "تعذر إكمال العملية. حاول مرة أخرى.");
+      return data;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const init = buildDefaultState();
+          saveState(init);
+          return init;
+        }
+        const normalized = normalizeState(JSON.parse(raw));
+        normalized.orders = [];
+        normalized.inquiries = [];
+        normalized.auditLogs = buildDefaultState().auditLogs;
+        saveState(normalized);
+        return normalized;
+      } catch (e) {
+        localStorage.removeItem(STORAGE_KEY);
+        return buildDefaultState();
+      }
+    }
+
+    function saveState(nextState) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...nextState, orders: [], inquiries: [], auditLogs: [], adminSession: null, staff: [] }));
+      if (window._serverAdminEnabled && nextState.adminSession?.role === "owner") {
+        clearTimeout(window._serverSaveTimer);
+        window._serverSaveTimer = setTimeout(async () => {
+          try {
+            const snapshot = { ...state, adminSession: null, staff: [] };
+            await apiRequest("/api/admin/state", { method: "PUT", body: JSON.stringify(snapshot) });
+          } catch (err) {
+            showToast("تعذر حفظ التعديل على الخادم: " + err.message);
+          }
+        }, 350);
+      }
+    }
+
+    window._serverAdminEnabled = false;
+    let state = loadState();
+    let activeCategory = "all";
+    let lastCreatedRef = null;
+    let lastCreatedOrder = null;
+    let lastViewedOrder = null;
+
+    function showToast(msg) {
+      const box = document.getElementById("toast-box");
+      box.textContent = msg;
+      box.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.remove("show"), 3200);
+    }
+
+    function scrollToSection(id) {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function buildWhatsAppUrl(text) {
+      let cleanPhone = (state.settings.whatsapp || "").replace(/\D/g, "");
+      if(/^05\d{8}$/.test(cleanPhone))cleanPhone="966"+cleanPhone.slice(1);
+      if (!/^9665\d{8}$/.test(cleanPhone)) return "#";
+      return "https://wa.me/" + cleanPhone + "?text=" + encodeURIComponent(text);
+    }
+
+    function syncWhatsAppLinks() {
+      const baseMsg = "السلام عليكم، أود التواصل بخصوص خدمات ركن الوسطى للخدمات والطباعة الرقمية.";
+      const url = buildWhatsAppUrl(baseMsg);
+      ["hero-whatsapp-btn", "form-whatsapp-fallback", "contact-whatsapp-btn"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.href = url; el.hidden = url === "#"; el.style.display=url==="#"?"none":""; }
+      });
+    }
+
+    function applyBranding() {
+      document.getElementById("ui-brand-name").textContent = state.settings.brandName;
+      document.getElementById("ui-brand-sub").textContent = state.settings.brandSub;
+      document.getElementById("footer-brand-name").textContent = state.settings.brandName;
+      document.getElementById("footer-copyright").textContent = state.settings.copyright;
+      document.getElementById("catalog-notice").textContent = state.settings.catalogNotice;
+      syncWhatsAppLinks();
+      let box=document.getElementById('department-whatsapp-links');if(!box){box=document.createElement('div');box.id='department-whatsapp-links';document.getElementById('contact-section')?.append(box)}box.replaceChildren();
+      const labels={printing:'الطباعة الرقمية',student:'الخدمات الطلابية',government:'الخدمات الحكومية',stationery:'القرطاسية والأعمال الفنية'};for(const [dept,m] of Object.entries(state.settings.departmentContacts||{})){let n=String(m.phone||'').replace(/\D/g,'');if(/^05\d{8}$/.test(n))n='966'+n.slice(1);if(!/^9665\d{8}$/.test(n)||!labels[dept])continue;const a=document.createElement('a');a.className='btn btn-outline btn-sm';a.href='https://wa.me/'+n;a.target='_blank';a.rel='noopener noreferrer';a.textContent=labels[dept]+' — '+m.name;box.append(a,' ')}
+    }
+
+    function setCategoryFilter(cat, btnEl) {
+      activeCategory = cat;
+      document.querySelectorAll("#category-tabs .filter-tab").forEach(b => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      renderServicesGrid();
+    }
+
+    function renderServicesGrid() {
+      const grid = document.getElementById("services-grid");
+      const query = (document.getElementById("service-search-input").value || "").trim().toLowerCase();
+      const domainFilter = document.getElementById("domain-filter-select").value;
+
+      const filtered = state.services.filter(s => {
+        if (!s.enabled) return false;
+        if (activeCategory !== "all" && s.category !== activeCategory) return false;
+        if (domainFilter !== "all" && s.domain !== domainFilter) return false;
+        if (query) {
+          const hay = (s.title + " " + s.desc + " " + s.domain + " " + s.categoryLabel).toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="panel-card" style="grid-column:1/-1; text-align:center;">لا توجد خدمات مطابقة لمعايير البحث أو التصفية الحالية.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(s => {
+        const actionBtn = s.isCalculatorTrigger
+          ? `<button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="scrollToSection('calculator-section')">احسب طلب الطباعة</button>`
+          : `<button type="button" class="btn btn-outline btn-sm" style="width:100%;" data-service-id="${escapeHtml(s.id)}" onclick="addServiceToCart(this.dataset.serviceId)">أضف إلى السلة</button>`;
+
+        return `
+          <article class="service-card">
+            <div>
+              <div class="card-top-meta">
+                <span class="cat-badge">${escapeHtml(s.categoryLabel)}</span>
+                <span class="domain-tag">${escapeHtml(s.domain)}</span>
+              </div>
+              <h3 class="service-title">${escapeHtml(s.title)}</h3>
+              <p class="service-desc">${escapeHtml(s.desc)}</p>
+              <div class="prep-box">
+                <strong>ما يُفضّل تجهيزه قبل الطلب:</strong>
+                <span>${escapeHtml(s.prep)}</span>
+              </div>
+            </div>
+            <div class="card-footer-info">
+              <div class="price-time-row">
+                <span class="price-pill">السعر: ${escapeHtml(s.price || "عرض سعر")}</span>
+                <span class="turnaround-text">المدة: ${escapeHtml(s.turnaround)}</span>
+              </div>
+              ${actionBtn}
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function populateOrderServiceSelect() {
+      const sel = document.getElementById("order-service-select");
+      const currentVal = sel.value;
+      const options = state.services
+        .filter(s => s.enabled)
+        .map(s => `<option value="${escapeHtml(s.title)}">${escapeHtml(s.categoryLabel)} — ${escapeHtml(s.title)}</option>`)
+        .join("");
+      sel.innerHTML = `<option value="">— اختر خدمة أو اعتمد عناصر السلة فقط —</option>` + options + `<option value="خدمة أخرى">خدمة أخرى</option>`;
+      sel.value = currentVal;
+    }
+
+    function updateCartUI() {
+      const count = state.cart.length;
+      document.getElementById("header-cart-count").textContent = count;
+      document.getElementById("mob-cart-count").textContent = count;
+      document.getElementById("cart-bar-status").textContent =
+        `في سلتك الآن: ${count} ${count === 1 ? "خدمة" : "خدمات"}. لا يتم تحصيل مبلغ قبل اعتماد السعر.`;
+    }
+
+    function addServiceToCart(serviceId) {
+      const srv = state.services.find(x => x.id === serviceId);
+      if (!srv) return;
+      state.cart.push({
+        uid: "item-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        title: srv.title,
+        pricing:{kind:'service',id:srv.id},
+        meta: `${srv.categoryLabel} | السعر: ${srv.price || "عرض سعر"} | المدة: ${srv.turnaround}`
+      });
+      saveState(state);
+      updateCartUI();
+      showToast("تمت إضافة «" + srv.title + "» إلى السلة.");
+    }
+
+    function recalculatePrint() {
+      const size = document.getElementById("calc-size").value;
+      const color = document.getElementById("calc-color").value;
+      const sides = document.getElementById("calc-sides").value;
+      let pages = parseInt(document.getElementById("calc-pages").value, 10);
+      let copies = parseInt(document.getElementById("calc-copies").value, 10);
+      const finishing = document.getElementById("calc-finishing").value;
+
+      if (isNaN(pages) || pages < 1) {
+        pages = 1;
+        document.getElementById("calc-pages").value = 1;
+      }
+      if (isNaN(copies) || copies < 1) {
+        copies = 1;
+        document.getElementById("calc-copies").value = 1;
+      }
+
+      const key = `${size}_${color}`;
+      const unitRate = Number(state.calcRates[key] ?? 0.5);
+      const sideFactor = sides === "double" ? Number(state.calcRates.doubleDiscount ?? 0.85) : 1;
+      const finishCost = Number(state.calcRates.finishing[finishing] ?? 0);
+
+      const finishMode = document.getElementById("calc-finish-mode")?.value || "per_copy";
+      const printSubtotal = pages * copies * unitRate * sideFactor;
+      const finishSubtotal = finishing === "none" ? 0 : (finishMode === "per_batch" ? finishCost : finishCost * copies);
+      const total = (printSubtotal + finishSubtotal).toFixed(2);
+
+      const breakdownEl = document.getElementById("calc-breakdown-display");
+      if (breakdownEl) {
+        breakdownEl.textContent = `الطباعة: ${printSubtotal.toFixed(2)} ر.س + الإنهاء: ${finishSubtotal.toFixed(2)} ر.س`;
+      }
+      document.getElementById("calc-total-display").textContent = `${total} ر.س (تقديري)`;
+      document.getElementById("calc-turnaround-display").textContent =
+        `المدة المتوقعة: من 15 دقيقة إلى ساعتين، بحسب حجم الطلب (${pages} صفحة × ${copies} نسخة)`;
+
+      return { size, color, sides, pages, copies, finishing, total };
+    }
+
+    function addCalculatorToCart() {
+      const info = recalculatePrint();
+      const colorAr = info.color === "bw" ? "أبيض وأسود" : "ملون";
+      const sidesAr = info.sides === "single" ? "وجه واحد" : "وجهين";
+      const finishMap = {
+        none: "بدون تغليف",
+        thermal: "تغليف حراري",
+        spiral: "سلك / حلزوني",
+        staple: "تدبيس",
+        punch: "تخريم"
+      };
+      const title = `طباعة رقمية (${info.size}، ${colorAr}، ${sidesAr})`;
+      const meta = `${info.pages} صفحة × ${info.copies} نسخة | إنهاء: ${finishMap[info.finishing]} | تقديري: ${info.total} ر.س`;
+
+      state.cart.push({
+        uid: "prt-" + Date.now(),
+        title,
+        pricing:{kind:'print',size:info.size,color:info.color,sides:info.sides,pages:info.pages,copies:info.copies,finishing:info.finishing,finishMode:info.finishMode||'per_copy'},
+        meta
+      });
+      saveState(state);
+      updateCartUI();
+      showToast("تمت إضافة تفاصيل الطباعة إلى السلة.");
+    }
+
+    function openCartModal() {
+      const list = document.getElementById("cart-items-list");
+      if (!state.cart.length) {
+        list.innerHTML = `<p style="color:var(--ink-muted);">السلة فارغة حاليًا. يمكنك إضافة خدمات من الكتالوج أو حاسبة الطباعة.</p>`;
+      } else {
+        list.innerHTML = state.cart.map((item, idx) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px; border:1px solid var(--border-light); border-radius:8px; margin-bottom:8px;">
+            <div>
+              <div style="font-weight:700; color:var(--brand-primary);">${escapeHtml(item.title)}</div>
+              <div style="font-size:12.5px; color:var(--ink-secondary);">${escapeHtml(item.meta)}</div>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="removeCartItem(${idx})">حذف</button>
+          </div>
+        `).join("");
+      }
+      const total=document.createElement('p');total.textContent='جارٍ حساب التقدير من الخادم...';list.append(total);
+      const items=state.cart.map(x=>x.pricing);
+      if(items.some(x=>!x)){total.textContent='أعد إضافة العناصر القديمة لحساب السعر.';}else if(items.length){apiRequest('/api/cart/estimate',{method:'POST',body:JSON.stringify({items})}).then(r=>{total.textContent='التقدير: '+r.knownSubtotal+' SAR'+(r.unpricedCount?' + '+r.unpricedCount+' عناصر تحتاج عرض سعر':'')+' — غير نهائي';}).catch(()=>{total.textContent='تعذر حساب التقدير من الخادم.'})}else total.textContent='';
+      document.getElementById("cart-modal").classList.add("open");
+    }
+
+    function closeCartModal() {
+      document.getElementById("cart-modal").classList.remove("open");
+    }
+
+    function removeCartItem(idx) {
+      state.cart.splice(idx, 1);
+      saveState(state);
+      updateCartUI();
+      openCartModal();
+    }
+
+    function clearCart() {
+      state.cart = [];
+      saveState(state);
+      updateCartUI();
+      openCartModal();
+      showToast("تم تفريغ السلة.");
+    }
+
+    async function handleOrderSubmit(e) {
+      e.preventDefault();
+      if (document.getElementById("hp-website").value.trim() !== "") return;
+
+      const btn = document.getElementById("order-submit-btn");
+      if (btn.disabled) return;
+
+      const fullName = document.getElementById("order-fullname").value.trim();
+      const mobile = document.getElementById("order-mobile").value.trim();
+      const selectedSrv = document.getElementById("order-service-select").value;
+      const details = document.getElementById("order-details").value.trim();
+      const agreed = document.getElementById("order-privacy-agree").checked;
+      const fileInput = document.getElementById("order-attachment");
+
+      if (!fullName || !mobile || !details || !agreed) {
+        showToast("يرجى تعبئة الحقول المطلوبة والموافقة على سياسة الخصوصية.");
+        return;
+      }
+
+      if (fileInput.files && fileInput.files[0]) {
+        const file = fileInput.files[0];
+        if (file.size > 20 * 1024 * 1024) {
+          showToast("حجم الملف يتجاوز الحد المسموح (20MB).");
+          return;
+        }
+      }
+
+      const combinedItems = [];
+      if (selectedSrv) combinedItems.push(selectedSrv);
+      state.cart.forEach(c => combinedItems.push(`${c.title} (${c.meta})`));
+      const servicesSummary = combinedItems.length ? combinedItems.join(" | ") : "طلب خدمة عامة";
+      btn.disabled = true;
+      btn.textContent = "جارٍ إرسال الطلب...";
+      try {
+        const payload = new FormData();
+        if(state.cart.some(x=>!x.pricing))throw new Error("أعد إضافة عناصر السلة القديمة");
+        payload.append("cart_items",JSON.stringify(state.cart.map(x=>x.pricing)));
+        payload.append("name", fullName);
+        payload.append("mobile", mobile);
+        payload.append("services_summary", servicesSummary);
+        payload.append("details", details);
+        payload.append("consent", "yes");
+        payload.append("department", document.getElementById("order-department").value);
+        payload.append("payment_preference", document.getElementById("order-payment").value);
+        if (fileInput.files && fileInput.files[0]) payload.append("attachment", fileInput.files[0]);
+        const result = await uploadOrder(payload);
+        const orderRecord = result.order;
+        state.cart = [];
+        saveState(state);
+        updateCartUI();
+        lastCreatedRef = orderRecord.ref;
+        lastCreatedOrder = orderRecord;
+        document.getElementById("receipt-ref-code").textContent = orderRecord.ref;
+        const receiptLink = document.getElementById("receipt-whatsapp-link");
+        receiptLink.href = buildWhatsAppUrl(`السلام عليكم، أرسلت طلبي في ركن الوسطى. الرقم المرجعي: ${orderRecord.ref}`);
+        receiptLink.hidden = receiptLink.getAttribute("href") === "#";
+        document.getElementById("order-receipt-box").style.display = "block";
+        document.getElementById("order-submit-form").reset();
+        showToast("تم حفظ طلبك على الخادم. رقمك المرجعي: " + orderRecord.ref);
+      } catch (err) {
+        showToast(err.message || "تعذر حفظ الطلب. تحقق من اتصالك وحاول مجددًا.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "إرسال الطلب";
+      }
+    }
+
+    function copyReceiptRef() {
+      if (!lastCreatedRef) return;
+      navigator.clipboard?.writeText(lastCreatedRef);
+      showToast("تم نسخ الرقم المرجعي: " + lastCreatedRef);
+    }
+
+    function jumpToTrackWithReceipt() {
+      if (!lastCreatedRef) return;
+      const ord = lastCreatedOrder;
+      document.getElementById("track-ref-input").value = lastCreatedRef;
+      if (ord) document.getElementById("track-mobile-input").value = ord.mobile;
+      scrollToSection("tracking-section");
+      if (ord) renderTrackingCard(lastCreatedRef, ord.mobile, ord);
+    }
+
+    async function handleTrackOrder(e) {
+      e.preventDefault();
+      const ref = document.getElementById("track-ref-input").value.trim().toUpperCase();
+      const mobile = document.getElementById("track-mobile-input").value.trim();
+      if (!ref || !mobile) {
+        showToast("أدخل الرقم المرجعي ورقم الجوال المسجل لإظهار الطلب.");
+        return;
+      }
+      try {
+        const result = await apiRequest("/api/orders/track", { method: "POST", body: JSON.stringify({ ref, mobile }) });
+        lastViewedOrder = {...result.order, mobile};
+        renderTrackingCard(result.order.ref, mobile, lastViewedOrder);
+      } catch (err) {
+        document.getElementById("tracking-result-box").innerHTML = `<div class="notice-banner" style="background:var(--alert-bg); border-color:#fecaca; color:var(--alert-ink);">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderTrackingCard(ref, mobile, orderOverride = null) {
+      const box = document.getElementById("tracking-result-box");
+      const normalizedRef = (ref || "").trim().toUpperCase();
+      const found = orderOverride || state.orders.find(o => String(o.ref || "").trim().toUpperCase() === normalizedRef && String(o.mobile || "").trim() === String(mobile || "").trim());
+      if (!found) {
+        box.innerHTML = `<div class="notice-banner" style="background:var(--alert-bg); border-color:#fecaca; color:var(--alert-ink);">لم يتم العثور على طلب مطابق للرقم المرجعي ورقم الجوال المدخلين.</div>`;
+        return;
+      }
+
+      const stages = ["تم استلام الطلب", "تم تحديد السعر والتفاصيل", "قيد التنفيذ", "جاهز للتسليم / مكتمل"];
+      const currentIdx = Math.max(0, stages.indexOf(found.status));
+
+      const timelineHtml = stages.map((st, idx) => `
+        <div class="tl-node ${idx <= currentIdx ? "done" : ""}">
+          <div>${idx + 1}. ${st}</div>
+          <div style="font-size:11.5px; opacity:0.85;">${idx <= currentIdx ? "مكتمل" : "بانتظار المرحلة"}</div>
+        </div>
+      `).join("");
+
+      const waInquiry = buildWhatsAppUrl(`السلام عليكم، أستفسر بخصوص طلبي رقم: ${found.ref}`);
+
+      box.innerHTML = `
+        <div style="border:1px solid var(--border-medium); border-radius:var(--radius-md); padding:16px; background:var(--bg-subtle);">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-bottom:10px;">
+            <div>
+              <strong>الرقم المرجعي: ${escapeHtml(found.ref)}</strong> — <span>${escapeHtml(found.name)}</span>
+            </div>
+            <span class="pill-status ${found.status.includes("مكتمل") ? "done" : ""}">${escapeHtml(found.status)}</span>
+          </div>
+          <div style="font-size:13.5px; color:var(--ink-secondary); margin-bottom:6px;"><strong>الخدمات:</strong> ${escapeHtml(found.servicesSummary)}</div>
+          <div style="font-size:13.5px; color:var(--ink-secondary); margin-bottom:6px;"><strong>السعر / العرض:</strong> ${escapeHtml(found.priceQuote)} | <strong>المدة:</strong> ${escapeHtml(found.turnaround)}</div>
+          <div style="font-size:13.5px; color:var(--ink-secondary); margin-bottom:10px;"><strong>ملاحظة الإدارة:</strong> ${escapeHtml(found.customerNote || "لا توجد ملاحظات إضافية حالياً.")}</div>
+
+          <div class="timeline-steps">${timelineHtml}</div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:12px;">
+            ${
+              found.priceApproved
+                ? `<span class="pill-status done">تمت الموافقة على السعر (${escapeHtml(found.approvedAt || "")})</span>`
+                : found.status === "تم تحديد السعر والتفاصيل" && found.priceQuote !== "عرض سعر بعد المراجعة"
+                  ? `<button type="button" class="btn btn-accent btn-sm" data-ref="${escapeHtml(found.ref)}" onclick="approveOrderPrice(this.dataset.ref)">الموافقة على السعر</button>`
+                  : `<span class="pill-status">بانتظار تحديد السعر</span>`
+            }
+            <button type="button" class="btn btn-outline btn-sm" data-ref="${escapeHtml(found.ref)}" data-mobile="${escapeHtml(found.mobile)}" onclick="requestOrderCancel(this.dataset.ref, this.dataset.mobile)">طلب تعديل أو إلغاء</button>
+            ${waInquiry !== "#" ? `<a href="${waInquiry}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">استفسار عبر واتساب</a>` : ""}
+          </div>
+        </div>
+      `;
+    }
+
+    async function approveOrderPrice(ref) {
+      const ord = lastViewedOrder && lastViewedOrder.ref === ref ? lastViewedOrder : state.orders.find(o => o.ref === ref);
+      if (!ord) return;
+      try {
+        const result = await apiRequest("/api/orders/approve", { method: "POST", body: JSON.stringify({ ref, mobile: ord.mobile, quoteVersion: ord.quoteVersion }) });
+        Object.assign(ord, result.order);
+        lastViewedOrder = ord;
+        renderTrackingCard(ord.ref, ord.mobile, ord);
+        showToast("تم تسجيل موافقتك على السعر.");
+      } catch (err) { showToast(err.message); }
+    }
+
+    function toggleFaq(btn) {
+      const item = btn.closest(".faq-item");
+      item.classList.toggle("open");
+    }
+
+    async function handleContactSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById("contact-name").value.trim();
+      const mobile = document.getElementById("contact-mobile").value.trim();
+      const msg = document.getElementById("contact-message").value.trim();
+      try {
+        const result = await apiRequest("/api/contact", { method: "POST", body: JSON.stringify({ name, mobile, msg }) });
+        e.target.reset();
+        showToast("تم حفظ رسالتك، ويمكن للإدارة مراجعتها في اللوحة.");
+      } catch (err) { showToast(err.message || "تعذر إرسال الرسالة. حاول مرة أخرى."); }
+    }
+
+    function openLegalModal(type) {
+      const titleEl = document.getElementById("legal-modal-title");
+      const bodyEl = document.getElementById("legal-modal-body");
+      if (type === "privacy") {
+        titleEl.textContent = "سياسة الخصوصية";
+        bodyEl.innerHTML = `
+          <p>تلتزم <strong>ركن الوسطى للخدمات والطباعة الرقمية</strong> بحماية خصوصية بيانات التواصل وتفاصيل الطلبات وعدم استخدامها لغير معالجة طلبك والتواصل معك بشأنه.</p>
+          <p>يُمنع تماماً إرسال كلمات المرور أو رموز التحقق أو بيانات الدخول الحكومية أو البنكية عبر المنصة.</p>
+        `;
+      } else {
+        titleEl.textContent = "الشروط والأحكام";
+        bodyEl.innerHTML = `
+          <p>1. إرسال الطلب عبر المنصة يُعد طلب مراجعة وتنسيق ولا يعني بدء التنفيذ الفعلي أو تحصيل أي مبلغ قبل مراجعة الطلب واعتماد السعر.</p>
+          <p>2. إخلاء مسؤولية للخدمات الإلكترونية والحكومية: يقتصر دور المنصة على الإرشاد والمساندة وتنظيم الطلبات وفق المتطلبات النظامية المعلنة، وتخضع القرارات والأهليات لأنظمة الجهات المختصة.</p>
+          <p>3. التعديل والإلغاء: يمكن تعديل أو إلغاء الطلب مجاناً قبل بدء التنفيذ الفعلي، أما بعد بدء التنفيذ فتُحتسب الأعمال أو المواد المنفّذة بالاتفاق.</p>
+        `;
+      }
+      document.getElementById("legal-modal").classList.add("open");
+    }
+
+    function closeLegalModal() {
+      document.getElementById("legal-modal").classList.remove("open");
+    }
+
+    /* Admin Logic */
+    function openAdminSection() {
+      if(location.pathname!=="/admin"){location.href="/admin";return;}
+      scrollToSection("admin-section");
+    }
+
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const password = document.getElementById("admin-passcode-input").value;
+      try {
+        const login = await apiRequest("/api/admin/login", { method: "POST", body: JSON.stringify({ email: document.getElementById("admin-email-input").value.trim(), password }) });
+        window._serverAdminEnabled = true;
+        state.adminSession = { name: login.name || "مدير النظام", role: login.role, permissions: login.permissions };
+        const result = await apiRequest("/api/admin/state");
+        if (result.state) {
+          state = normalizeState({ ...result.state, adminSession: state.adminSession });
+          state.adminSession = { name: login.name || "مدير النظام", role: login.role, permissions: login.permissions };
+        } else {
+          state = buildDefaultState();
+          state.adminSession = { name: login.name || "مدير النظام", role: login.role, permissions: login.permissions };
+          await apiRequest("/api/admin/state", { method: "PUT", body: JSON.stringify({ ...state, adminSession: null, staff: [] }) });
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, orders: [], inquiries: [], auditLogs: [], adminSession: null, staff: [] }));
+        document.getElementById("admin-passcode-input").value = "";
+        applyBranding();
+        renderServicesGrid();
+        populateOrderServiceSelect();
+        updateCartUI();
+        recalculatePrint();
+        renderAdminShell();
+        showToast("تم تسجيل الدخول إلى لوحة الإدارة.");
+      } catch (err) {
+        showToast(err.message || "تعذر الاتصال بخادم الموقع.");
+      }
+    }
+
+    async function handleAdminLogout() {
+      try { await apiRequest("/api/admin/logout", { method: "POST", body: "{}" }); } catch (_) {}
+      window._serverAdminEnabled = false;
+      state.adminSession = null;
+      state.orders = [];
+      state.inquiries = [];
+      state.auditLogs = [];
+      state.staff = [];
+      lastViewedOrder = null;
+      lastCreatedOrder = null;
+      lastCreatedRef = null;
+      renderAdminShell();
+      showToast("تم تسجيل الخروج من لوحة الإدارة.");
+    }
+
+    async function restoreAdminSession() {
+      try {
+        const session = await apiRequest("/api/admin/session");
+        if (!session.authenticated) return;
+        window._serverAdminEnabled = true;
+        const result = await apiRequest("/api/admin/state");
+        if (result.state) state = normalizeState({ ...result.state, adminSession: { name: "مدير النظام", role: session.role, permissions: session.permissions } });
+        else state = buildDefaultState();
+        state.adminSession = { name: "مدير النظام", role: session.role, permissions: session.permissions };
+        if (!result.state && session.role==="owner") await apiRequest("/api/admin/state", { method: "PUT", body: JSON.stringify({ ...state, adminSession: null, staff: [] }) });
+        applyBranding();
+        renderServicesGrid();
+        populateOrderServiceSelect();
+        updateCartUI();
+        recalculatePrint();
+        renderAdminShell();
+      } catch (_) {
+        window._serverAdminEnabled = false;
+      }
+    }
+
+    function renderAdminShell() {
+      const loginBox = document.getElementById("admin-login-box");
+      const dashBox = document.getElementById("admin-dashboard-box");
+      if (!state.adminSession) {
+        loginBox.style.display = "block";
+        dashBox.style.display = "none";
+        return;
+      }
+      loginBox.style.display = "none";
+      dashBox.style.display = "block";
+      document.getElementById("admin-active-role-label").textContent =
+        `${state.adminSession.name} (${state.adminSession.role})`;
+
+      renderAdminStats();
+      renderAdminOrders();
+      renderCalcRatesForm();
+      renderAdminServicesTable();
+      renderSettingsForm();
+      renderAdminStaffTable();
+      renderAuditTable();
+      applyRBACPermissions();
+    }
+
+    function renderAdminStats() {
+      const total = state.orders.length;
+      const newCount = state.orders.filter(o => o.status === "تم استلام الطلب").length;
+      const progCount = state.orders.filter(o => o.status === "قيد التنفيذ" || o.status === "تم تحديد السعر والتفاصيل").length;
+      const doneCount = state.orders.filter(o => o.status.includes("مكتمل")).length;
+
+      document.getElementById("admin-stats-grid").innerHTML = `
+        <div class="stat-box"><div class="stat-num">${total}</div><div class="stat-label">إجمالي الطلبات</div></div>
+        <div class="stat-box"><div class="stat-num">${newCount}</div><div class="stat-label">طلبات جديدة</div></div>
+        <div class="stat-box"><div class="stat-num">${progCount}</div><div class="stat-label">قيد المراجعة والتنفيذ</div></div>
+        <div class="stat-box"><div class="stat-num">${doneCount}</div><div class="stat-label">جاهزة / مكتملة</div></div>
+      `;
+    }
+
+    function switchAdminTab(tabName) {
+      const tabs = ["orders", "pricing", "catalog", "settings", "staff", "inquiries", "backup"];
+      tabs.forEach(t => {
+        const el = document.getElementById("admin-tab-" + t);
+        if (el) el.style.display = (t === tabName) ? "block" : "none";
+      });
+      document.querySelectorAll("[data-admin-tab]").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-admin-tab") === tabName);
+      });
+      if (tabName === "inquiries" && typeof renderAdminInquiriesTable === "function") {
+        renderAdminInquiriesTable();
+      }
+    }
+
+    function renderAdminOrders() {
+      const q = (document.getElementById("admin-order-search")?.value || "").trim().toLowerCase();
+      const st = document.getElementById("admin-order-status-filter")?.value || "all";
+
+      const rows = state.orders.filter(o => {
+        if (st !== "all" && o.status !== st) return false;
+        if (q) {
+          const h = (o.ref + " " + o.name + " " + o.mobile + " " + o.servicesSummary).toLowerCase();
+          if (!h.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById("admin-orders-tbody");
+      tbody.innerHTML = rows.map(o => {
+        const waStatusMsg = buildWhatsAppUrl(
+          `مرحباً ${o.name}، بخصوص طلبك رقم (${o.ref}) في ركن الوسطى للخدمات:\nالحالة الحالية: ${o.status}\nالتسعير/المدة: ${o.priceQuote} | ${o.turnaround}\nملاحظة: ${o.customerNote || ""}`
+        );
+        return `
+          <tr>
+            <td><strong>${escapeHtml(o.ref)}</strong><br><span style="font-size:11px; color:var(--ink-muted);">${escapeHtml(o.createdAt)}</span></td>
+            <td><div>${escapeHtml(o.name)}</div><div dir="ltr" style="text-align:right;">${escapeHtml(o.mobile)}</div></td>
+            <td>
+              <div style="font-weight:700;">${escapeHtml(o.servicesSummary)}</div>
+              <div style="font-size:12px; color:var(--ink-secondary);">${escapeHtml(o.details)}</div>
+              ${o.attachmentId ? `<a class="btn btn-outline btn-sm" href="/api/admin/files/${encodeURIComponent(o.attachmentId)}">تنزيل المرفق: ${escapeHtml(o.attachmentName || "ملف")}</a>` : ""}
+            </td>
+            <td>
+              <select class="form-control" style="margin-bottom:6px; font-size:12.5px;" data-ref="${escapeHtml(o.ref)}" onchange="updateOrderField(this.dataset.ref, 'status', this.value)">
+                <option ${o.status === "تم استلام الطلب" ? "selected" : ""}>تم استلام الطلب</option>
+                <option ${o.status === "تم تحديد السعر والتفاصيل" ? "selected" : ""}>تم تحديد السعر والتفاصيل</option>
+                <option ${o.status === "قيد التنفيذ" ? "selected" : ""}>قيد التنفيذ</option>
+                <option ${o.status === "جاهز للتسليم / مكتمل" ? "selected" : ""}>جاهز للتسليم / مكتمل</option>
+              </select>
+              <select class="form-control" style="font-size:12.5px;" data-ref="${escapeHtml(o.ref)}" onchange="updateOrderField(this.dataset.ref, 'priority', this.value)">
+                <option value="عادي" ${o.priority === "عادي" ? "selected" : ""}>عادي</option>
+                <option value="مستعجل" ${o.priority === "مستعجل" ? "selected" : ""}>مستعجل</option>
+              </select>
+            </td>
+            <td>
+              <input type="text" class="form-control" style="margin-bottom:6px; font-size:12.5px;" value="${escapeHtml(o.priceQuote)}" data-ref="${escapeHtml(o.ref)}" onchange="updateOrderField(this.dataset.ref, 'priceQuote', this.value)" placeholder="السعر النهائي" />
+              <input type="text" class="form-control" style="font-size:12.5px;" value="${escapeHtml(o.turnaround)}" data-ref="${escapeHtml(o.ref)}" onchange="updateOrderField(this.dataset.ref, 'turnaround', this.value)" placeholder="المدة المتوقعة" />
+            </td>
+            <td>
+              <input type="text" class="form-control" style="margin-bottom:6px; font-size:12.5px;" value="${escapeHtml(o.customerNote || "")}" data-ref="${escapeHtml(o.ref)}" onchange="updateOrderField(this.dataset.ref, 'customerNote', this.value)" placeholder="ملاحظة للعميل" />
+              <input type="text" class="form-control" style="font-size:12.5px;" value="${escapeHtml(o.internalNote || "")}" data-ref="${escapeHtml(o.ref)}" onchange="updateOrderField(this.dataset.ref, 'internalNote', this.value)" placeholder="ملاحظة داخلية (مخفية)" />
+            </td>
+            <td>
+              ${allowed('assign')?`<button type="button" class="btn btn-outline btn-sm" data-ref="${escapeHtml(o.ref)}" onclick="chooseAssignee(this)">إسناد الطلب</button>`:''}
+            </td>
+          </tr>
+        `;
+      }).join("");
+      for(const el of tbody.querySelectorAll('[onchange]')){const attr=el.getAttribute('onchange');const key=attr.includes("'status'")?'status':attr.includes("'priceQuote'")?'quote':'notes';el.disabled=!allowed(key)}
+    }
+
+    async function chooseAssignee(btn){try{const ref=btn.dataset.ref,r=await apiRequest('/api/admin/assignees?ref='+encodeURIComponent(ref)),sel=document.createElement('select');sel.className='form-control';sel.add(new Option('بدون إسناد',''));for(const a of r.assignees)sel.add(new Option(a.name,a.email));sel.value=state.orders.find(o=>o.ref===ref)?.assignedTo||'';const save=document.createElement('button');save.type='button';save.className='btn btn-primary btn-sm';save.textContent='حفظ الإسناد';save.onclick=()=>updateOrderField(ref,'assignedTo',sel.value);btn.replaceWith(sel,save)}catch(e){showToast(e.message)}}
+    async function updateOrderField(ref, field, val) {
+      try {
+        await apiRequest('/api/admin/order-update',{method:'POST',body:JSON.stringify({ref,field,value:val})});
+        const r=await apiRequest('/api/admin/state'); state.orders=r.state.orders;state.auditLogs=r.state.auditLogs;renderAdminOrders();
+        showToast('تم حفظ التعديل على الخادم');
+      } catch(e) {showToast(e.message);}
+      renderAdminOrders();renderAdminStats();renderAuditTable();
+    }
+
+    function exportOrdersCSV() {
+      const headers = ["الرقم المرجعي", "الاسم", "الجوال", "الخدمات", "الحالة", "السعر", "المدة", "التاريخ"];
+      const lines = [headers.join(",")];
+      state.orders.forEach(o => {
+        const row = [o.ref, o.name, o.mobile, o.servicesSummary, o.status, o.priceQuote, o.turnaround, o.createdAt]
+          .map(v => `"${String(v || "").replace(/"/g, '""')}"`);
+        lines.push(row.join(","));
+      });
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "rukn-alwasata-orders.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("تم تصدير ملف CSV.");
+    }
+
+    function renderCalcRatesForm() {
+      const r = state.calcRates;
+      const fin = r.finishing || { thermal: 5, spiral: 10, staple: 1, punch: 2 };
+      document.getElementById("admin-calc-rates-form").innerHTML = `
+        <div class="field-group"><label class="field-label">A4 أبيض وأسود (ر.س/صفحة)</label><input type="number" step="0.05" id="rate-A4_bw" class="form-control" value="${r.A4_bw}" /></div>
+        <div class="field-group"><label class="field-label">A4 ملون (ر.س/صفحة)</label><input type="number" step="0.05" id="rate-A4_color" class="form-control" value="${r.A4_color}" /></div>
+        <div class="field-group"><label class="field-label">A3 أبيض وأسود (ر.س/صفحة)</label><input type="number" step="0.05" id="rate-A3_bw" class="form-control" value="${r.A3_bw}" /></div>
+        <div class="field-group"><label class="field-label">A3 ملون (ر.س/صفحة)</label><input type="number" step="0.05" id="rate-A3_color" class="form-control" value="${r.A3_color}" /></div>
+        <div class="field-group"><label class="field-label">A5 أبيض وأسود (ر.س/صفحة)</label><input type="number" step="0.05" id="rate-A5_bw" class="form-control" value="${r.A5_bw}" /></div>
+        <div class="field-group"><label class="field-label">A5 ملون (ر.س/صفحة)</label><input type="number" step="0.05" id="rate-A5_color" class="form-control" value="${r.A5_color}" /></div>
+        <div class="field-group"><label class="field-label">معامل الوجهين (مثال 0.85)</label><input type="number" step="0.01" min="0.1" max="1" id="rate-doubleDiscount" class="form-control" value="${r.doubleDiscount ?? 0.85}" /></div>
+        <div class="field-group"><label class="field-label">تغليف حراري (ر.س)</label><input type="number" step="0.5" id="rate-fin-thermal" class="form-control" value="${fin.thermal ?? 5}" /></div>
+        <div class="field-group"><label class="field-label">سلك / حلزوني (ر.س)</label><input type="number" step="0.5" id="rate-fin-spiral" class="form-control" value="${fin.spiral ?? 10}" /></div>
+        <div class="field-group"><label class="field-label">تدبيس (ر.س)</label><input type="number" step="0.5" id="rate-fin-staple" class="form-control" value="${fin.staple ?? 1}" /></div>
+        <div class="field-group"><label class="field-label">تخريم (ر.س)</label><input type="number" step="0.5" id="rate-fin-punch" class="form-control" value="${fin.punch ?? 2}" /></div>
+      `;
+    }
+
+    function saveCalculatorRates() {
+      ["A4_bw", "A4_color", "A3_bw", "A3_color", "A5_bw", "A5_color"].forEach(k => {
+        const val = parseFloat(document.getElementById("rate-" + k).value);
+        if (!isNaN(val) && val >= 0) state.calcRates[k] = val;
+      });
+      const discEl = document.getElementById("rate-doubleDiscount");
+      if (discEl) {
+        const dVal = parseFloat(discEl.value);
+        if (!isNaN(dVal) && dVal > 0 && dVal <= 1) state.calcRates.doubleDiscount = dVal;
+      }
+      ["thermal", "spiral", "staple", "punch"].forEach(fk => {
+        const fEl = document.getElementById("rate-fin-" + fk);
+        if (fEl) {
+          const fVal = parseFloat(fEl.value);
+          if (!isNaN(fVal) && fVal >= 0) state.calcRates.finishing[fk] = fVal;
+        }
+      });
+      state.auditLogs.unshift({
+        time: new Date().toLocaleString("ar-SA"),
+        actor: state.adminSession ? state.adminSession.name : "الإدارة",
+        action: "تحديث جدول أسعار حاسبة الطباعة الرقمية"
+      });
+      saveState(state);
+      recalculatePrint();
+      renderAuditTable();
+      showToast("تم حفظ أسعار حاسبة الطباعة.");
+    }
+
+    function renderAdminServicesTable() {
+      const tbody = document.getElementById("admin-services-tbody");
+      tbody.innerHTML = state.services.map(s => `
+        <tr>
+          <td><strong>${escapeHtml(s.title)}</strong></td>
+          <td>${escapeHtml(s.categoryLabel)} — ${escapeHtml(s.domain)}</td>
+          <td><input type="text" class="form-control" style="font-size:12px;" value="${escapeHtml(s.price)}" data-service-id="${escapeHtml(s.id)}" onchange="updateServiceField(this.dataset.serviceId, 'price', this.value)" /></td>
+          <td><input type="text" class="form-control" style="font-size:12px;" value="${escapeHtml(s.turnaround)}" data-service-id="${escapeHtml(s.id)}" onchange="updateServiceField(this.dataset.serviceId, 'turnaround', this.value)" /></td>
+          <td>${s.enabled ? "مفعّلة" : "معطّلة"}</td>
+          <td>
+            <button type="button" class="btn btn-outline btn-sm" data-service-id="${escapeHtml(s.id)}" onclick="toggleServiceEnabled(this.dataset.serviceId)">${s.enabled ? "تعطيل" : "تفعيل"}</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function updateServiceField(id, field, val) {
+      const srv = state.services.find(x => x.id === id);
+      if (!srv) return;
+      srv[field] = val;
+      state.auditLogs.unshift({
+        time: new Date().toLocaleString("ar-SA"),
+        actor: state.adminSession ? state.adminSession.name : "الإدارة",
+        action: `تعديل (${field}) للخدمة «${srv.title}» إلى: ${val}`
+      });
+      saveState(state);
+      renderServicesGrid();
+      renderAuditTable();
+      showToast("تم تحديث الخدمة.");
+    }
+
+    function toggleServiceEnabled(id) {
+      const srv = state.services.find(x => x.id === id);
+      if (!srv) return;
+      srv.enabled = !srv.enabled;
+      state.auditLogs.unshift({
+        time: new Date().toLocaleString("ar-SA"),
+        actor: state.adminSession ? state.adminSession.name : "الإدارة",
+        action: (srv.enabled ? "تفعيل" : "تعطيل") + " الخدمة «" + srv.title + "»"
+      });
+      saveState(state);
+      renderServicesGrid();
+      populateOrderServiceSelect();
+      renderAdminServicesTable();
+      renderAuditTable();
+    }
+
+    function handleAddOrUpdateService(e) {
+      e.preventDefault();
+      const title = document.getElementById("adm-srv-title").value.trim();
+      const cat = document.getElementById("adm-srv-cat").value;
+      const catMap = {
+        printing: "الطباعة الرقمية",
+        student: "الخدمات الطلابية",
+        government: "الخدمات العامة والحكومية"
+      };
+      const domain = document.getElementById("adm-srv-domain").value.trim();
+      const price = document.getElementById("adm-srv-price").value.trim() || "عرض سعر";
+      const turnaround = document.getElementById("adm-srv-turnaround").value.trim() || "من 24 إلى 48 ساعة";
+      const prep = document.getElementById("adm-srv-prep").value.trim();
+      const desc = document.getElementById("adm-srv-desc").value.trim();
+
+      state.services.unshift({
+        id: "srv-" + Date.now(),
+        category: cat,
+        categoryLabel: catMap[cat],
+        domain,
+        title,
+        desc,
+        prep,
+        price,
+        turnaround,
+        enabled: true
+      });
+      state.auditLogs.unshift({
+        time: new Date().toLocaleString("ar-SA"),
+        actor: state.adminSession ? state.adminSession.name : "الإدارة",
+        action: "إضافة خدمة جديدة: «" + title + "»"
+      });
+      saveState(state);
+      e.target.reset();
+      renderServicesGrid();
+      populateOrderServiceSelect();
+      renderAdminServicesTable();
+      renderAuditTable();
+      showToast("تمت إضافة الخدمة الجديدة.");
+    }
+
+    function renderSettingsForm() {
+      document.getElementById("set-brand-name").value = state.settings.brandName;
+      document.getElementById("set-brand-sub").value = state.settings.brandSub;
+      document.getElementById("set-whatsapp").value = state.settings.whatsapp;
+      document.getElementById("set-support-phone").value = state.settings.supportPhone;
+      document.getElementById("set-catalog-notice").value = state.settings.catalogNotice;
+    }
+
+    function savePlatformSettings() {
+      state.settings.brandName = document.getElementById("set-brand-name").value.trim() || state.settings.brandName;
+      state.settings.brandSub = document.getElementById("set-brand-sub").value.trim() || state.settings.brandSub;
+      state.settings.whatsapp = document.getElementById("set-whatsapp").value.trim();
+      state.settings.supportPhone = document.getElementById("set-support-phone").value.trim();
+      state.settings.catalogNotice = document.getElementById("set-catalog-notice").value.trim() || state.settings.catalogNotice;
+
+      state.auditLogs.unshift({
+        time: new Date().toLocaleString("ar-SA"),
+        actor: state.adminSession ? state.adminSession.name : "الإدارة",
+        action: "تحديث بيانات المنصة وأرقام التواصل والواتساب"
+      });
+      saveState(state);
+      applyBranding();
+      renderAuditTable();
+      showToast("تم حفظ إعدادات المنصة والأرقام.");
+    }
+
+    const teamLabels={orders_assigned:'عرض الطلبات المسندة',orders_all:'عرض جميع الطلبات',quote:'تسعير الطلبات',status:'تغيير الحالة',assign:'إسناد الطلبات',notes:'الملاحظات والأولوية',documents:'تنزيل المستندات',staff_manage:'إدارة الموظفين'};
+    const allowed=p=>state.adminSession?.role==='owner'||state.adminSession?.permissions?.includes(p);
+    async function renderAdminStaffTable(){
+      if(!allowed('staff_manage'))return;
+      const form=document.getElementById('team-form'),by=id=>document.getElementById(id),owner=state.adminSession.role==='owner';
+      by('team-role').querySelector('[value=manager]').disabled=!owner;
+      function checks(selected=[]){by('team-perms').replaceChildren();for(const [k,v] of Object.entries(teamLabels)){if(!allowed(k)||(k==='staff_manage'&&by('team-role').value!=='manager'))continue;const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.name='perm';c.value=k;c.checked=selected.includes(k);l.append(c,' '+v);l.style.display='block';by('team-perms').append(l)}}
+      checks();by('team-role').onchange=()=>checks();form.onreset=()=>setTimeout(()=>{by('team-email').readOnly=false;checks()},0);
+      try{const {team}=await apiRequest('/api/admin/team');const box=by('team-list');box.replaceChildren();for(const m of team){const b=document.createElement('button');b.type='button';b.className='btn btn-outline';b.textContent=m.name+' · '+m.email+' · '+(m.active?'نشط':'معطل');b.onclick=()=>{for(const k of ['email','name','role','phone'])by('team-'+k).value=m[k];by('team-dept').value=m.department;by('team-active').checked=!!m.active;by('team-password').value='';by('team-email').readOnly=true;checks(m.permissions)};box.append(b)}
+      form.onsubmit=async e=>{e.preventDefault();try{await apiRequest('/api/admin/team',{method:'POST',body:JSON.stringify({email:by('team-email').value,name:by('team-name').value,password:by('team-password').value,role:by('team-role').value,department:by('team-dept').value,phone:by('team-phone').value,active:by('team-active').checked,permissions:[...form.querySelectorAll('[name=perm]:checked')].map(x=>x.value)})});form.reset();showToast('تم حفظ الحساب');await renderAdminStaffTable()}catch(e){showToast(e.message)}};
+      by('routing-form').hidden=!owner;if(owner){const box=by('routing-fields');box.replaceChildren();for(const d of ['printing','student','government','stationery']){const l=document.createElement('label'),sel=document.createElement('select');l.textContent=by('team-dept').querySelector('[value='+d+']').textContent;sel.className='form-control';sel.dataset.dept=d;sel.add(new Option('بدون إسناد',''));for(const m of team.filter(x=>x.active&&x.department===d&&x.permissions.includes('orders_assigned')))sel.add(new Option(m.name+' · '+m.email,m.email));sel.value=state.settings.departmentContacts?.[d]?.employeeEmail||'';l.append(sel);box.append(l)}by('save-routing').onclick=async()=>{try{const contacts={};for(const sel of box.querySelectorAll('select')){const m=team.find(x=>x.email===sel.value);contacts[sel.dataset.dept]=m?{employeeEmail:m.email,name:m.name,phone:m.phone}:{};}state.settings.departmentContacts=contacts;await apiRequest('/api/admin/state',{method:'PUT',body:JSON.stringify(state)});showToast('تم حفظ التوجيه')}catch(e){showToast(e.message)}}}
+      }catch(e){showToast(e.message)}
+    }
+
+    function renderAuditTable() {
+      const tbody = document.getElementById("admin-audit-tbody");
+      tbody.innerHTML = state.auditLogs.map(log => `
+        <tr>
+          <td style="white-space:nowrap;">${escapeHtml(log.time)}</td>
+          <td><strong>${escapeHtml(log.actor)}</strong></td>
+          <td>${escapeHtml(log.action)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function downloadBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "rukn-alwasata-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("تم تصدير النسخة الاحتياطية JSON.");
+    }
+
+    function restoreBackupJSON(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          if (!parsed || !Array.isArray(parsed.services) || !Array.isArray(parsed.orders)) {
+            showToast("ملف النسخة الاحتياطية غير صالح.");
+            return;
+          }
+          state = parsed;
+          saveState(state);
+          applyBranding();
+          renderServicesGrid();
+          populateOrderServiceSelect();
+          updateCartUI();
+          recalculatePrint();
+          renderAdminShell();
+          showToast("تمت استعادة النسخة الاحتياطية بنجاح.");
+        } catch (err) {
+          showToast("تعذر قراءة ملف JSON.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function renderOrderFormCartPreview() {
+      const box = document.getElementById("order-form-cart-preview");
+      if (!box) return;
+      if (!state.cart.length) {
+        box.style.display = "none";
+        box.innerHTML = "";
+        return;
+      }
+      box.style.display = "block";
+      box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+          <strong style="color:var(--brand-primary); font-size:13.5px;">العناصر المرفقة تلقائياً من السلة (${state.cart.length}):</strong>
+          <button type="button" class="btn btn-outline btn-sm" onclick="clearCart()">تفريغ الكل</button>
+        </div>
+        ${state.cart.map((item, idx) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-top:1px solid var(--border-light); font-size:13px;">
+            <div>
+              <strong>${escapeHtml(item.title)}</strong>
+              <span style="color:var(--ink-muted);"> — ${escapeHtml(item.meta)}</span>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:3px 8px; font-size:12px;" onclick="removeCartItem(${idx})">إزالة</button>
+          </div>
+        `).join("")}
+      `;
+    }
+
+    const _origUpdateCartUI = updateCartUI;
+    updateCartUI = function() {
+      _origUpdateCartUI();
+      renderOrderFormCartPreview();
+    };
+
+    const _origRecalculatePrint = recalculatePrint;
+    recalculatePrint = function() {
+      const base = _origRecalculatePrint();
+      const modeEl = document.getElementById("calc-finish-mode");
+      const finishMode = modeEl ? modeEl.value : "per_copy";
+      const key = `${base.size}_${base.color}`;
+      const unitRate = Number(state.calcRates[key] ?? 0.5);
+      const sideFactor = base.sides === "double" ? Number(state.calcRates.doubleDiscount ?? 0.85) : 1;
+      const finishUnit = Number(state.calcRates.finishing[base.finishing] ?? 0);
+
+      const printPart = +(base.pages * base.copies * unitRate * sideFactor).toFixed(2);
+      const finishPart = +(finishMode === "per_batch" ? finishUnit : finishUnit * base.copies).toFixed(2);
+      const total = (printPart + finishPart).toFixed(2);
+
+      const breakEl = document.getElementById("calc-breakdown-display");
+      if (breakEl) {
+        breakEl.textContent = `الطباعة: ${printPart.toFixed(2)} ر.س + الإنهاء (${finishMode === "per_batch" ? "للطلب كامل" : "لكل نسخة"}): ${finishPart.toFixed(2)} ر.س`;
+      }
+      document.getElementById("calc-total-display").textContent = `${total} ر.س (تقديري)`;
+      return { ...base, finishMode, printPart, finishPart, total };
+    };
+
+    const _origAddCalculatorToCart = addCalculatorToCart;
+    addCalculatorToCart = function() {
+      _origAddCalculatorToCart();
+      const info = recalculatePrint();
+      const colorAr = info.color === "bw" ? "أبيض وأسود" : "ملون";
+      const sidesAr = info.sides === "single" ? "وجه واحد" : "وجهين";
+      const finishMap = {
+        none: "بدون تغليف",
+        thermal: "تغليف حراري",
+        spiral: "سلك / حلزوني",
+        staple: "تدبيس",
+        punch: "تخريم"
+      };
+      const modeLabel = info.finishMode === "per_batch" ? "للطلب كامل" : "لكل نسخة";
+      const meta = `${info.pages} صفحة × ${info.copies} نسخة | إنهاء: ${finishMap[info.finishing]} (${modeLabel}) | تقديري: ${info.total} ر.س`;
+
+      if (state.cart.length > 0 && state.cart[state.cart.length - 1].uid?.startsWith("prt-")) {
+        state.cart[state.cart.length - 1].meta = meta;
+        saveState(state);
+        updateCartUI();
+      }
+    };
+
+    function printOrderReceipt() {
+      if (!lastCreatedRef) {
+        showToast("لا يوجد إيصال طلب حالي لطباعته.");
+        return;
+      }
+      const ord = state.orders.find(o => o.ref === lastCreatedRef);
+      if (!ord) return;
+      const win = window.open("", "_blank", "width=640,height=720");
+      if (!win) {
+        showToast("يرجى السماح بالنوافذ المنبثقة لطباعة الإيصال.");
+        return;
+      }
+      win.document.write(`
+        <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>إيصال طلب ${escapeHtml(ord.ref)}</title>
+        <style>body{font-family:Tajawal,Cairo,Arial,sans-serif;padding:28px;color:#28211f;background:#faf9f8;}
+        .card{background:#fff;border:1px solid #e9e2de;border-radius:12px;padding:24px;}
+        h2{margin:0 0 8px;color:#851f20;} .meta{color:#655d58;font-size:13px;margin-bottom:18px;}
+        .row{margin-bottom:10px;font-size:14px;} .note{margin-top:16px;padding:12px;background:#faf3e9;border-radius:8px;font-size:13px;color:#765b2e;}
+        @media print{.noprint{display:none;}}</style></head><body>
+        <div class="card">
+          <h2>${escapeHtml(state.settings.brandName)}</h2>
+          <div class="meta">إيصال تسجيل طلب ومتابعة</div>
+          <div class="row"><strong>الرقم المرجعي:</strong> ${escapeHtml(ord.ref)}</div>
+          <div class="row"><strong>الاسم:</strong> ${escapeHtml(ord.name)}</div>
+          <div class="row"><strong>رقم الجوال:</strong> ${escapeHtml(ord.mobile)}</div>
+          <div class="row"><strong>الخدمات:</strong> ${escapeHtml(ord.servicesSummary)}</div>
+          <div class="row"><strong>التفاصيل:</strong> ${escapeHtml(ord.details)}</div>
+          <div class="row"><strong>الحالة المبدئية:</strong> ${escapeHtml(ord.status)}</div>
+          <div class="row"><strong>تاريخ التسجيل:</strong> ${escapeHtml(ord.createdAt)}</div>
+          <div class="note">ملاحظة: لا يتم تحصيل أي مبلغ قبل مراجعة الطلب واعتماد السعر النهائي معك.</div>
+          <div class="noprint" style="margin-top:18px;"><button onclick="window.print()">طباعة / حفظ PDF</button></div>
+        </div></body></html>
+      `);
+      win.document.close();
+    }
+
+    function applyRBACPermissions() {
+      if (!state.adminSession) return;
+      const owner=state.adminSession.role==='owner';
+      const tabRules={orders:allowed('orders_all')||allowed('orders_assigned'),pricing:owner,catalog:owner,settings:owner,staff:allowed('staff_manage'),inquiries:owner,backup:owner};
+      let firstAllowed = null;
+      document.querySelectorAll("[data-admin-tab]").forEach(btn => {
+        const key = btn.getAttribute("data-admin-tab");
+        const allowed = !!tabRules[key];
+        btn.style.display = allowed ? "inline-flex" : "none";
+        if (allowed && !firstAllowed) firstAllowed = key;
+      });
+
+      if (firstAllowed) switchAdminTab(firstAllowed); else switchAdminTab("");
+    }
+
+    function renderAdminInquiriesTable() {
+      const tbody = document.getElementById("admin-inquiries-tbody");
+      if (!tbody) return;
+      if (!Array.isArray(state.inquiries) || !state.inquiries.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--ink-muted);">لا توجد استفسارات أو شكاوى واردة حتى الآن.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.inquiries.map((inq, idx) => {
+        const status = inq.status || "جديد";
+        const waReply = buildWhatsAppUrl(`مرحباً ${inq.name}، بخصوص رسالتك الواردة إلى ركن الوسطى للخدمات.`);
+        return `
+          <tr>
+            <td style="white-space:nowrap;">${escapeHtml(inq.time)}</td>
+            <td><div><strong>${escapeHtml(inq.name)}</strong></div><div dir="ltr" style="text-align:right;">${escapeHtml(inq.mobile)}</div></td>
+            <td>${escapeHtml(inq.msg)}</td>
+            <td><span class="pill-status ${status === "تمت المعالجة" ? "done" : ""}">${escapeHtml(status)}</span></td>
+            <td style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="toggleInquiryStatus(${idx})">${status === "تمت المعالجة" ? "إعادة فتح" : "تمت المعالجة"}</button>
+              <a href="${waReply}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">واتساب</a>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function toggleInquiryStatus(idx) {
+      const inq = state.inquiries[idx];
+      if (!inq) return;
+      inq.status = (inq.status === "تمت المعالجة") ? "جديد" : "تمت المعالجة";
+      state.auditLogs.unshift({
+        time: new Date().toLocaleString("ar-SA"),
+        actor: state.adminSession ? state.adminSession.name : "الإدارة",
+        action: `تحديث حالة رسالة/شكوى من (${inq.name}) إلى: ${inq.status}`
+      });
+      saveState(state);
+      renderAdminInquiriesTable();
+      renderAuditTable();
+      showToast("تم تحديث حالة الرسالة.");
+    }
+
+    const _origRenderAdminShell = renderAdminShell;
+    renderAdminShell = function() {
+      _origRenderAdminShell();
+      if (state.adminSession) {
+        renderAdminInquiriesTable();
+        applyRBACPermissions();
+      }
+    };
+
+    async function requestOrderCancel(ref, mobile) {
+      const ord = lastViewedOrder && lastViewedOrder.ref.toUpperCase() === ref.toUpperCase() && lastViewedOrder.mobile.trim() === mobile.trim()
+        ? lastViewedOrder
+        : state.orders.find(o => o.ref.toUpperCase() === ref.toUpperCase() && o.mobile.trim() === mobile.trim());
+      if (!ord) return;
+      try {
+        const result = await apiRequest("/api/orders/cancel-request", { method: "POST", body: JSON.stringify({ ref, mobile }) });
+        Object.assign(ord, result.order);
+        lastViewedOrder = ord;
+        renderTrackingCard(ord.ref, ord.mobile, ord);
+        showToast("تم إرسال طلب التعديل أو الإلغاء إلى الإدارة.");
+      } catch (err) { showToast(err.message); }
+    }
+
+    function resetCalculatorDefaults() {
+      const s = document.getElementById("calc-size");
+      const c = document.getElementById("calc-color");
+      const d = document.getElementById("calc-sides");
+      const p = document.getElementById("calc-pages");
+      const cp = document.getElementById("calc-copies");
+      const fn = document.getElementById("calc-finishing");
+      const fm = document.getElementById("calc-finish-mode");
+      if (s) s.value = "A4";
+      if (c) c.value = "bw";
+      if (d) d.value = "single";
+      if (p) p.value = "10";
+      if (cp) cp.value = "1";
+      if (fn) fn.value = "none";
+      if (fm) fm.value = "per_copy";
+      recalculatePrint();
+      showToast("تمت إعادة ضبط الحاسبة إلى القيم الافتراضية.");
+    }
+
+    function uploadOrder(payload){return new Promise((resolve,reject)=>{const x=new XMLHttpRequest(),p=document.getElementById('upload-progress');p.hidden=false;p.value=0;x.open('POST','/api/orders');x.timeout=120000;x.upload.onprogress=e=>{if(e.lengthComputable)p.value=100*e.loaded/e.total};x.onload=()=>{p.hidden=true;try{const j=JSON.parse(x.responseText);if(x.status>=200&&x.status<300)resolve(j);else reject(new Error(j.detail||'تعذر الإرسال'))}catch(e){reject(new Error('تعذر قراءة الرد'))}};x.onerror=x.ontimeout=()=>{p.hidden=true;reject(new Error('تعذر الاتصال بالخادم'))};x.send(payload)})}
+    document.getElementById('order-attachment').addEventListener('change',e=>{const f=e.target.files[0];document.getElementById('attachment-size').textContent=f?(f.size/1048576).toFixed(2)+' MB':''});
+    async function syncCatalog(){try{const r=await apiRequest('/api/catalog');if(r.catalog&&!window._serverAdminEnabled){const cart=state.cart;state=normalizeState({...r.catalog,cart});applyBranding();renderServicesGrid();populateOrderServiceSelect();updateCartUI();recalculatePrint()}if(!r.testOrders){document.getElementById('order-submit-btn').disabled=true;document.getElementById('order-submit-btn').textContent='الطلبات غير متاحة أثناء الاختبار';}}catch(e){showToast(e.message)}}
+    const accountLink=document.createElement("a");accountLink.href="/account";accountLink.textContent="حساب العميل / Account";accountLink.className="btn btn-outline btn-sm";document.querySelector(".header-actions").prepend(accountLink);
+    // Initialize
+    applyBranding();
+    renderServicesGrid();
+    populateOrderServiceSelect();
+    updateCartUI();
+    recalculatePrint();
+    renderAdminShell();
+    if(location.pathname === "/admin") {openAdminSection();restoreAdminSession();} else {document.getElementById("admin-section").hidden=true;}
+    syncCatalog();
+  </script>
+</body>
+</html>
