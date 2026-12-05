@@ -272,14 +272,43 @@ async def security_headers(request: Request, call_next):
     return response
 
 
+def render_portal(admin: bool = False):
+    # Separate server-rendered page layouts; keep shared DOM for legacy JS.
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    if admin:
+        html = re.sub(r"<title>.*?</title>", "<title>غرفة الإدارة | شركة ركن الوسطى</title>", html, count=1)
+        html = html.replace("<body>", '<body class="admin-page"><header class="admin-portal-header"><div class="container admin-portal-bar"><div><strong>شركة ركن الوسطى</strong><small>غرفة الإدارة والتحكم</small></div><a class="btn btn-outline btn-sm" href="/">موقع العملاء</a></div></header><div hidden inert aria-hidden="true" id="customer-layout">', 1)
+        html = html.replace('  <section id="admin-section"', '  </div><section id="admin-section"', 1)
+        html = html.replace('  <footer>', '  <div hidden inert aria-hidden="true"><footer>', 1)
+        html = html.replace('  <!-- Toast -->', '  </div><!-- Toast -->', 1)
+        html = html.replace('</head>', """<style>
+        .admin-page {background:#f6f7f9;color:#111827;padding-bottom:0;--ink-primary:#111827}
+        .admin-portal-header{background:white;border-bottom:1px solid #e5e7eb}
+        .admin-portal-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px}
+        .admin-portal-bar strong{font-size:19px;color:#851f20;display:block}
+        .admin-portal-bar small{display:block;color:#4b5563}
+        .admin-page #admin-section{min-height:calc(100vh - 90px);padding:32px 0}
+        .admin-page #admin-login-box{margin:24px auto;width:100%;padding:24px}
+        .admin-page .admin-shell{color:#111827}
+        .admin-page .section-head{text-align:center}
+        .admin-page .mobile-bottom-nav{display:none!important}
+        </style></head>""", 1)
+    else:
+        html = html.replace('id="admin-section" class="section"', 'id="admin-section" class="section" hidden inert aria-hidden="true"', 1)
+        # The customer landing page has no visible staff login links.
+        html = re.sub(r'<button class="btn btn-primary btn-sm" onclick="openAdminSection\(\)">\s*الإدارة\s*</button>', '', html, count=1)
+        html = re.sub(r'<button type="button" onclick="openAdminSection\(\)">الإدارة</button>', '', html, count=1)
+    return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
+
 @app.get("/", response_class=HTMLResponse)
 def home():
-    return FileResponse(ROOT / "index.html", media_type="text/html")
+    return render_portal()
 
 
 @app.get("/admin", response_class=HTMLResponse)
 def admin_page():
-    return FileResponse(ROOT / "index.html", media_type="text/html")
+    return render_portal(admin=True)
 
 @app.get("/api/catalog")
 def catalog():
