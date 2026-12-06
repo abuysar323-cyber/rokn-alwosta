@@ -187,3 +187,32 @@ def test_official_config_and_owner_security(monkeypatch):
         assert c.post("/api/admin/login",json={"email":"1234567891","password":os.environ["ADMIN_PASSWORD"]}).status_code==401
         assert c.post("/api/admin/login",json={"email":"1234567891","password":"long-isolated-password"}).status_code==200
         assert c.get("/api/admin/security").json()["username"]=="1234567891"
+
+def test_native_owner_reset_migration(monkeypatch):
+    import app as module
+    monkeypatch.setenv("ADMIN_USERNAME","9876543210")
+    monkeypatch.setenv("OWNER_RESET_PASSWORD","isolated-reset-password")
+    monkeypatch.setenv("OWNER_RESET_ID","isolated-reset-v1")
+    module.migrate_owner_credentials()
+    sec=module.owner_security()
+    assert sec["username"]=="9876543210"
+    assert sec["password_hash"]!="isolated-reset-password"
+    assert module.owner_password_valid("isolated-reset-password",sec)
+    module.migrate_owner_credentials()
+    assert module.owner_security()==sec
+    with db() as con:
+        con.execute("DELETE FROM rate_hits WHERE bucket='login'")
+    with TestClient(app,base_url="https://testserver") as c:
+        page=c.get("/admin")
+        assert 'method="post" action="/admin/sign-in"' in page.text
+        assert '<script src="/admin-login.js' not in page.text
+        assert "no-cache" in page.headers["cache-control"]
+        wrong=c.post("/admin/sign-in",data={"email":"9876543210","password":"wrong"},follow_redirects=False)
+        assert wrong.status_code==401
+        good=c.post("/admin/sign-in",data={"email":"9876543210","password":"isolated-reset-password"},follow_redirects=False)
+        assert good.status_code==303
+        assert "httponly" in good.headers["set-cookie"].lower()
+        assert c.get("/api/admin/session").json()["authenticated"]
+        assert 'id="admin-dashboard-box"' in c.get("/admin").text
+        c.post("/api/admin/logout",json={})
+        assert c.post("/admin/sign-in",data={"email":os.environ["ADMIN_EMAIL"],"password":"isolated-reset-password"},follow_redirects=False).status_code==303
