@@ -305,7 +305,7 @@ def render_portal(admin: bool = False):
         html=html.replace("</head>",'<script type="application/ld+json">'+json.dumps(schema,ensure_ascii=False)+'</script></head>',1)
     html=html.replace('location.pathname!=="/admin"','!location.pathname.startsWith("/admin")').replace('location.pathname === "/admin"','location.pathname.startsWith("/admin")')
     html=html.replace('categoryLabel: catMap[cat],','categoryLabel: document.getElementById("adm-srv-cat").selectedOptions[0].textContent,',1)
-    html=html.replace("</body>",'<script src="/portal-config.js"></script></body>',1)
+    html=html.replace("</body>",'<script src="/portal-config.js"></script><script src="/preview-features.js"></script></body>',1)
     return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
 
@@ -814,7 +814,7 @@ def bot_directory():
     for c in config["categories"]:
         lines.append(c["ar"]+" / "+c["en"])
         lines.extend("- "+str(s.get("title",""))+" — "+str(s.get("price") or "عرض سعر") for s in services if s.get("category")==c["id"])
-    return {"name":"شركة ركن الوسطى للخدمات والطباعة الرقمية","city":"Riyadh","categories":config["categories"],"services":services,"contacts":contacts,"customerService":support,"text":"\n".join(lines),"liveCheckout":False}
+    return {"name":"شركة ركن الوسطى للخدمات والطباعة الرقمية","city":"Riyadh","categories":config["categories"],"services":services,"contacts":contacts,"customerService":support,"publicTeam":public_features()["specialists"],"text":"\n".join(lines),"liveCheckout":False}
 
 @app.get("/robots.txt")
 def robots():
@@ -885,4 +885,222 @@ draw();
 if(location.pathname==='/admin/categories')panel.hidden=false;
 const sync=()=>{const owner=state.adminSession?.role==='owner';toggle.hidden=!owner;if(!owner)panel.hidden=true};sync();new MutationObserver(sync).observe(dash,{attributes:true,attributeFilter:['style']});
 })();
+"""
+
+# Additive preview extensions. Existing account and order tables remain unchanged.
+from html import escape as html_escape
+import base64
+import binascii
+
+with db() as con:
+    con.execute("CREATE TABLE IF NOT EXISTS preview_features (id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL)")
+    con.execute("CREATE TABLE IF NOT EXISTS preview_media (id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, mime TEXT NOT NULL, content BLOB NOT NULL)")
+    con.execute("CREATE TABLE IF NOT EXISTS loyalty_wallet (customer_id TEXT PRIMARY KEY REFERENCES customers(id), points INTEGER NOT NULL CHECK(points>=0))")
+
+def feature_config():
+    with db() as con:
+        row=con.execute("SELECT body FROM preview_features WHERE id=1").fetchone()
+    return json.loads(row["body"]) if row else {"packages":[],"discounts":[],"specialists":[],"support":{},"branches":[],"bot_url":""}
+
+def checked_string(v, limit=160):
+    if not isinstance(v,str) or len(v)>limit:raise HTTPException(422,"Invalid text")
+    return v.strip()
+
+@app.get("/api/features")
+def public_features():
+    cfg=feature_config()
+    with db() as con:
+        staff={r["email"]:r for r in con.execute("SELECT email,name,phone FROM team WHERE active=1")}
+        images=[dict(r) for r in con.execute("SELECT id,kind,title FROM preview_media")]
+    contacts=[]
+    for item in cfg["specialists"]:
+        r=staff.get(item["email"])
+        if r and r["phone"]:
+            contacts.append({"name":r["name"],"phone":r["phone"],"categories":item["categories"]})
+    return {"packages":cfg["packages"],"specialists":contacts,"support":cfg["support"],"media":images,"bot_url":cfg["bot_url"],"liveCheckout":False}
+
+@app.get("/api/admin/features")
+def admin_features(request:Request):
+    require_admin(request)
+    with db() as con:
+        team=[dict(r) for r in con.execute("SELECT email,name FROM team WHERE active=1")]
+    return {**feature_config(),"team":team}
+
+@app.put("/api/admin/features")
+async def update_features(request:Request):
+    require_admin(request)
+    b=await request.json()
+    if not isinstance(b,dict):raise HTTPException(422,"Invalid configuration")
+    result={}
+    for key in ("packages","discounts","specialists","branches"):
+        rows=b.get(key,[])
+        if not isinstance(rows,list) or len(rows)>100 or any(not isinstance(r,dict) for r in rows):raise HTTPException(422,"Invalid rows")
+        result[key]=[]
+        seen=set()
+        for r in rows:
+            if key=="packages":
+                title=checked_string(r.get("title",""))
+                price=checked_string(r.get("price",""),40)
+                if not title:raise HTTPException(422,"Package title required")
+                result[key].append({"title":title,"price":price,"description":checked_string(r.get("description",""),500)})
+            elif key=="discounts":
+                code=checked_string(r.get("code",""),32).upper()
+                percent=r.get("percent")
+                if not re.fullmatch(r"[A-Z0-9-]{1,32}",code) or code in seen or type(percent)!=int or not 1<=percent<=100:raise HTTPException(422,"Invalid discount")
+                seen.add(code);result[key].append({"code":code,"percent":percent})
+            elif key=="specialists":
+                email=checked_string(r.get("email",""),254).lower()
+                cats=r.get("categories",[])
+                valid={x["id"] for x in portal_config()["categories"]}
+                if email in seen or not isinstance(cats,list) or not cats or any(not isinstance(c,str) or c not in valid for c in cats):raise HTTPException(422,"Invalid specialties")
+                with db() as con:
+                    if not con.execute("SELECT 1 FROM team WHERE email=? AND active=1",(email,)).fetchone():raise HTTPException(422,"Unknown employee")
+                seen.add(email);result[key].append({"email":email,"categories":list(dict.fromkeys(cats))})
+            else:
+                name=checked_string(r.get("name",""));url=checked_string(r.get("url",""),500)
+                if not name or not url.startswith("https://"):raise HTTPException(422,"HTTPS branch URL required")
+                result[key].append({"name":name,"url":url})
+    support=b.get("support",{})
+    if not isinstance(support,dict):raise HTTPException(422,"Invalid support")
+    phone=checked_string(support.get("phone",""),24)
+    result["support"]={"phone":normalize_phone(phone) if phone else "","hours":checked_string(support.get("hours",""))}
+    bot=checked_string(b.get("bot_url",""),500)
+    if bot and not re.fullmatch(r"https://cdn\.botpress\.cloud/webchat/v[0-9.]+/share\.html\?configUrl=https%3A%2F%2Ffiles\.bpcontent\.cloud%2F[A-Za-z0-9%._-]+",bot):raise HTTPException(422,"Use an approved Botpress hosted webchat link")
+    result["bot_url"]=bot
+    with db() as con:
+        con.execute("INSERT INTO preview_features VALUES(1,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body",(json.dumps(result,ensure_ascii=False),))
+    return result
+
+@app.get("/api/customer/loyalty")
+def loyalty(request:Request):
+    with db() as con:
+        customer=customer_actor(request,con)
+        if not customer:raise HTTPException(401,"Sign in required")
+        row=con.execute("SELECT points FROM loyalty_wallet WHERE customer_id=?",(customer["id"],)).fetchone()
+    return {"points":row["points"] if row else 0,"redeemable":False}
+
+@app.post("/api/cart/preview-discount")
+async def preview_discount(request:Request):
+    rate_limit(request,"discount",30,60)
+    b=await request.json()
+    if not isinstance(b,dict):raise HTTPException(422,"Invalid cart")
+    code=checked_string(b.get("code",""),32).upper()
+    estimate=cart_estimate(b.get("items"),get_state() or empty_state())
+    discount=next((d for d in feature_config()["discounts"] if d["code"]==code),None)
+    if not discount:raise HTTPException(404,"Unknown discount")
+    total=estimate["total"]
+    savings=(Decimal(total)*discount["percent"]/100).quantize(Decimal(".01"),rounding=ROUND_HALF_UP) if total is not None else None
+    return {"estimate":estimate,"discount":str(savings) if savings is not None else None,"total":str(Decimal(total)-savings) if savings is not None else None,"binding":False,"liveCheckout":False}
+
+@app.post("/api/admin/media")
+async def upload_preview_media(request:Request):
+    require_admin(request)
+    b=await request.json()
+    if not isinstance(b,dict):raise HTTPException(422,"Invalid image")
+    kind=b.get("kind")
+    if kind not in ("banner","service","gallery"):raise HTTPException(422,"Invalid image category")
+    title=checked_string(b.get("title",""))
+    encoded=b.get("data","")
+    if not isinstance(encoded,str) or len(encoded)>1800000:raise HTTPException(413,"Image too large")
+    try:raw=base64.b64decode(encoded,validate=True)
+    except (ValueError,binascii.Error):raise HTTPException(422,"Invalid image")
+    # Decode and re-encode server-side; reject malformed images and decompression bombs.
+    from PIL import Image, UnidentifiedImageError
+    try:
+        with Image.open(io.BytesIO(raw)) as img:
+            if img.width*img.height>12000000 or img.format not in ("JPEG","PNG","WEBP"):raise ValueError()
+            img.thumbnail((1600,1600))
+            out=io.BytesIO();img.convert("RGB").save(out,format="JPEG",quality=82)
+            content=out.getvalue()
+    except (ValueError,OSError,Image.DecompressionBombError):raise HTTPException(422,"Invalid image")
+    key=uuid4().hex
+    with db() as con:
+        con.execute("BEGIN IMMEDIATE")
+        if con.execute("SELECT COUNT(*) FROM preview_media").fetchone()[0]>=100:raise HTTPException(409,"Image limit reached")
+        con.execute("INSERT INTO preview_media VALUES(?,?,?,?,?)",(key,kind,title,"image/jpeg",content))
+    return {"id":key}
+
+@app.get("/media/{key}")
+def read_preview_media(key:str):
+    with db() as con:row=con.execute("SELECT mime,content FROM preview_media WHERE id=?",(key,)).fetchone()
+    if not row:raise HTTPException(404,"Image not found")
+    return Response(row["content"],media_type=row["mime"],headers={"Cache-Control":"public, max-age=3600"})
+
+@app.delete("/api/admin/media/{key}")
+def delete_preview_media(key:str,request:Request):
+    require_admin(request)
+    with db() as con:con.execute("DELETE FROM preview_media WHERE id=?",(key,))
+    return {"ok":True}
+
+def receipt_html(order):
+    fields=[("رقم الطلب","ref"),("الخدمة","servicesSummary"),("الحالة","status"),("عرض السعر (ريال)","priceQuote"),("تاريخ الطلب","createdAt")]
+    rows="".join("<p><strong>"+label+"</strong> : "+html_escape(str(order.get(key) or ""))+"</p>" for label,key in fields)
+    return HTMLResponse('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>بيان طلب تجريبي</title><body style="font-family:Arial;padding:24px;color:#111827"><h1>شركة ركن الوسطى</h1><h2>بيان طلب تجريبي — ليس فاتورة ضريبية</h2>'+rows+'<button onclick="window.print()">طباعة / حفظ PDF</button></body></html>',headers={"Cache-Control":"no-store"})
+
+@app.get("/admin/receipt/{ref}")
+def admin_receipt(ref:str,request:Request):
+    a=actor(request)
+    order=next((o for o in (get_state() or empty_state())["orders"] if o.get("ref")==ref and order_visible(a,o)),None)
+    if not order:raise HTTPException(404,"Order not found")
+    return receipt_html(order)
+
+@app.post("/api/track/receipt")
+async def tracked_receipt(request:Request):
+    rate_limit(request,"track-receipt",30,900)
+    b=await request.json()
+    if not isinstance(b,dict):raise HTTPException(422,"Invalid request")
+    order=find_order(get_state() or empty_state(),checked_string(b.get("ref",""),64),normalize_phone(checked_string(b.get("mobile",""),24)))
+    if not order:raise HTTPException(404,"Order not found")
+    return receipt_html(order)
+
+@app.get("/api/admin/branch-qr/{index}")
+def branch_qr(index:int,request:Request):
+    require_admin(request)
+    branches=[{"name":"Website","url":PUBLIC_BASE}]+feature_config()["branches"]
+    if not 0<=index<len(branches):raise HTTPException(404,"Unknown branch")
+    import qrcode
+    out=io.BytesIO()
+    qrcode.make(branches[index]["url"]).save(out,format="PNG")
+    return Response(out.getvalue(),media_type="image/png",headers={"Cache-Control":"no-store"})
+
+@app.get("/preview-features.js")
+def preview_features_script():
+    return Response(PREVIEW_FEATURES_JS,media_type="application/javascript",headers={"Cache-Control":"no-store"})
+
+PREVIEW_FEATURES_JS = r"""
+
+(async()=>{
+const admin=location.pathname.startsWith('/admin');
+const $=id=>document.getElementById(id);
+const el=(tag,text)=>{const x=document.createElement(tag);if(text)x.textContent=text;return x};
+const btn=(label,fn)=>{const b=el('button',label);b.type='button';b.className='btn btn-outline btn-sm';b.onclick=async()=>{try{await fn()}catch(e){showToast(e.message)}};return b};
+const panel=(title)=>{const p=el('section');p.className='panel-card';p.style.margin='16px 0';p.append(el('h3',title));return p};
+const input=(label,value='')=>{const l=el('label',label),i=el('input');i.className='form-control';i.value=value;l.append(i);return [l,i]};
+const wa=phone=>'whatsapp://send?phone=966'+phone.slice(1)+'&text='+encodeURIComponent('مرحباً، أود الاستفسار عن خدمات ركن الوسطى');
+const f=await apiRequest('/api/features');
+const cfg=await apiRequest('/api/portal-config');
+if(!admin){
+ const root=$('services-section');
+ if(f.packages.length){const p=panel('باقات التوفير والاشتراكات');for(const item of f.packages){const card=panel(item.title);card.append(el('p',item.description),el('strong',item.price));p.append(card)}root.append(p)}
+ if(f.specialists.length||f.support.phone||f.support.hours){const p=panel('خدمات ركن الوسطى');for(const s of f.specialists){const card=panel(s.name);for(const id of s.categories){const badge=el('span',cfg.categories.find(c=>c.id===id)?.ar||id);badge.className='cat-badge';badge.style.margin='4px';card.append(badge)}const a=el('a','واتساب '+s.phone);a.href=wa(s.phone);a.className='btn btn-whatsapp btn-sm';card.append(el('p'),a);p.append(card)}if(f.support.phone||f.support.hours){const card=panel('خدمة العملاء');card.append(el('p','الاستفسارات والمتابعة والشكاوى'),el('p',f.support.hours));if(f.support.phone){const a=el('a',f.support.phone);a.href=wa(f.support.phone);card.append(a)}p.append(card)}root.append(p)}
+ for(const kind of ['banner','service','gallery']){const images=f.media.filter(m=>m.kind===kind);if(!images.length)continue;const p=panel({banner:'الإعلانات',service:'صور الخدمات',gallery:'معرض أعمالنا'}[kind]);for(const m of images){const img=el('img');img.src='/media/'+m.id;img.alt=m.title;img.loading='lazy';img.style.cssText='max-width:100%;width:280px;border-radius:12px;margin:8px';img.onerror=()=>img.remove();p.append(img)}root.append(p)}
+ const [l,code]=input('كود الخصم');const cart=$('cart-items-list');const result=el('p');const w=el('p');cart.after(l,btn('حساب الخصم التجريبي',async()=>{const r=await apiRequest('/api/cart/preview-discount',{method:'POST',body:JSON.stringify({code:code.value,items:state.cart.map(x=>x.pricing)})});result.textContent=r.total===null?'السعر بعد المراجعة':'الإجمالي التقديري بعد الخصم: '+r.total+' ر.س (غير ملزم)'}),result,w);
+ try{const v=await apiRequest('/api/customer/loyalty');w.textContent='رصيد النقاط: '+v.points+' — الاستبدال غير مفعل'}catch(_){w.textContent='نقاط الولاء: سجّل الدخول لعرض الرصيد'}
+ const track=$('tracking-result-box');track.after(btn('عرض بيان الطلب / طباعة',async()=>{const r=await fetch('/api/track/receipt',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:$('track-ref-input').value,mobile:$('track-mobile-input').value})});if(!r.ok)throw Error('تعذر العثور على الطلب');const url=URL.createObjectURL(new Blob([await r.text()],{type:'text/html'}));const a=el('a','فتح بيان الطلب');a.href=url;a.target='_blank';a.rel='noopener';track.after(a)}));
+ if(f.bot_url){const a=el('a','محادثة الدعم');a.href=f.bot_url;a.target='_blank';a.rel='noopener noreferrer';a.className='btn btn-primary';a.style.cssText='position:fixed;bottom:88px;inset-inline-end:16px;z-index:45;border-radius:999px';document.body.append(a)}
+ return;
+}
+const dash=$('admin-dashboard-box');const box=panel('الباقات والتسويق والصور والتخصصات');box.hidden=true;dash.append(box);
+let loaded=false;
+async function load(){const c=await apiRequest('/api/admin/features');box.replaceChildren(el('h3','إدارة المزايا التجريبية'));const fields={};
+for(const [k,label] of Object.entries({packages:'الباقات: title / price / description',discounts:'الخصومات: code / percent',branches:'الفروع: name / url'})){const l=el('label',label),t=el('textarea');t.className='form-control';t.rows=4;t.value=JSON.stringify(c[k],null,2);l.append(t);box.append(l);fields[k]=t}
+const specialists=el('div');specialists.append(el('h4','التخصصات العامة المنشورة للموظفين'));const selects=[];for(const member of c.team){const l=el('label',member.name),s=el('select');s.multiple=true;s.className='form-control';for(const cat of cfg.categories){const o=new Option(cat.ar,cat.id);o.selected=c.specialists.find(x=>x.email===member.email)?.categories.includes(cat.id)||false;s.add(o)}l.append(s);specialists.append(l);selects.push([member.email,s])}box.append(specialists);
+const [pl,phone]=input('رقم خدمة العملاء للنشر',c.support.phone||'');const [hl,hours]=input('ساعات العمل',c.support.hours||'');const [bl,bot]=input('رابط Botpress Webchat المستضاف',c.bot_url);box.append(pl,hl,bl,btn('حفظ الإعدادات',async()=>{const payload={};for(const k in fields)payload[k]=JSON.parse(fields[k].value);payload.specialists=selects.map(([email,s])=>({email,categories:[...s.selectedOptions].map(o=>o.value)})).filter(x=>x.categories.length);payload.support={phone:phone.value,hours:hours.value};payload.bot_url=bot.value;await apiRequest('/api/admin/features',{method:'PUT',body:JSON.stringify(payload)});showToast('تم الحفظ');await load()}));
+const media=panel('إدارة الصور والمعرض');const kind=el('select');for(const [v,t] of [['banner','بنر'],['service','خدمة'],['gallery','معرض']])kind.add(new Option(t,v));const [tl,title]=input('عنوان الصورة');const file=el('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';media.append(kind,tl,file,btn('رفع الصورة',async()=>{const image=file.files[0];if(!image||image.size>1300000)throw Error('اختر صورة حتى 1.3 MB');const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(image)});await apiRequest('/api/admin/media',{method:'POST',body:JSON.stringify({kind:kind.value,title:title.value,data})});await load()}));for(const m of (await apiRequest('/api/features')).media){const row=el('p',m.title||m.kind);row.append(btn('حذف',async()=>{if(confirm('حذف الصورة؟')){await apiRequest('/api/admin/media/'+m.id,{method:'DELETE'});await load()}}));media.append(row)}box.append(media);
+const qr=panel('باركود الموقع والفروع');for(const [i,r] of [{name:'الموقع'},...c.branches].entries()){const a=el('a',r.name+' — فتح QR للطباعة');a.href='/api/admin/branch-qr/'+i;a.target='_blank';qr.append(el('p'),a)}box.append(qr);
+const receipt=panel('بيان الطلب التجريبي');const [rl,ref]=input('الرقم المرجعي');receipt.append(rl,btn('عرض البيان',()=>window.open('/admin/receipt/'+encodeURIComponent(ref.value),'_blank','noopener')));box.append(receipt);
+}
+const toggle=btn('الباقات والتسويق والمعرض',async()=>{box.hidden=!box.hidden;if(!box.hidden){await load();box.scrollIntoView({block:'start'})}});dash.prepend(toggle);const sync=()=>{toggle.hidden=state.adminSession?.role!=='owner';if(toggle.hidden)box.hidden=true};sync();new MutationObserver(sync).observe(dash,{attributes:true,attributeFilter:['style']});
+})().catch(e=>console.error('Preview extensions',e));
+
 """
