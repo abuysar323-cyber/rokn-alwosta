@@ -1085,7 +1085,7 @@ if(!admin){
  if(f.specialists.length||f.support.phone||f.support.hours){const p=panel('خدمات ركن الوسطى');for(const s of f.specialists){const card=panel(s.name);for(const id of s.categories){const badge=el('span',cfg.categories.find(c=>c.id===id)?.ar||id);badge.className='cat-badge';badge.style.margin='4px';card.append(badge)}const a=el('a','واتساب '+s.phone);a.href=wa(s.phone);a.className='btn btn-whatsapp btn-sm';card.append(el('p'),a);p.append(card)}if(f.support.phone||f.support.hours){const card=panel('خدمة العملاء');card.append(el('p','الاستفسارات والمتابعة والشكاوى'),el('p',f.support.hours));if(f.support.phone){const a=el('a',f.support.phone);a.href=wa(f.support.phone);card.append(a)}p.append(card)}root.append(p)}
  for(const kind of ['banner','service','gallery']){const images=f.media.filter(m=>m.kind===kind);if(!images.length)continue;const p=panel({banner:'الإعلانات',service:'صور الخدمات',gallery:'معرض أعمالنا'}[kind]);for(const m of images){const img=el('img');img.src='/media/'+m.id;img.alt=m.title;img.loading='lazy';img.style.cssText='max-width:100%;width:280px;border-radius:12px;margin:8px';img.onerror=()=>img.remove();p.append(img)}root.append(p)}
  const [l,code]=input('كود الخصم');const cart=$('cart-items-list');const result=el('p');const w=el('p');cart.after(l,btn('حساب الخصم التجريبي',async()=>{const r=await apiRequest('/api/cart/preview-discount',{method:'POST',body:JSON.stringify({code:code.value,items:state.cart.map(x=>x.pricing)})});result.textContent=r.total===null?'السعر بعد المراجعة':'الإجمالي التقديري بعد الخصم: '+r.total+' ر.س (غير ملزم)'}),result,w);
- try{const v=await apiRequest('/api/customer/loyalty');w.textContent='رصيد النقاط: '+v.points+' — الاستبدال غير مفعل'}catch(_){w.textContent='نقاط الولاء: سجّل الدخول لعرض الرصيد'}
+ try{const v=await apiRequest('/api/customer/loyalty');w.textContent='رصيد النقاط: '+v.points+' — خصم تجريبي فقط';const [pl,pi]=input('النقاط المراد استخدامها','0');pi.type='number';pi.min='0';pi.max=String(v.points);pi.step='1';w.after(pl,btn('حساب خصم النقاط',async()=>{const r=await apiRequest('/api/cart/loyalty-estimate',{method:'POST',body:JSON.stringify({points:Number(pi.value),items:state.cart.map(x=>x.pricing)})});result.textContent=r.total===null?'السعر بعد المراجعة':'بعد خصم النقاط: '+r.total+' ر.س (تقديري، دون خصم الرصيد)'}))}catch(_){w.textContent='نقاط الولاء: سجّل الدخول لعرض الرصيد'}
  const track=$('tracking-result-box');track.after(btn('عرض بيان الطلب / طباعة',async()=>{const r=await fetch('/api/track/receipt',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:$('track-ref-input').value,mobile:$('track-mobile-input').value})});if(!r.ok)throw Error('تعذر العثور على الطلب');const url=URL.createObjectURL(new Blob([await r.text()],{type:'text/html'}));const a=el('a','فتح بيان الطلب');a.href=url;a.target='_blank';a.rel='noopener';track.after(a)}));
  if(f.bot_url){const a=el('a','محادثة الدعم');a.href=f.bot_url;a.target='_blank';a.rel='noopener noreferrer';a.className='btn btn-primary';a.style.cssText='position:fixed;bottom:88px;inset-inline-end:16px;z-index:45;border-radius:999px';document.body.append(a)}
  return;
@@ -1170,3 +1170,22 @@ language();setTimeout(language,900);
 })();
 
 """
+
+@app.post("/api/cart/loyalty-estimate")
+async def loyalty_estimate(request:Request):
+    rate_limit(request,"loyalty-estimate",30,60)
+    body=await request.json()
+    if not isinstance(body,dict):raise HTTPException(422,"Invalid cart")
+    points=body.get("points",0)
+    if type(points)!=int or not 0<=points<=100000000:raise HTTPException(422,"Invalid points")
+    with db() as con:
+        customer=customer_actor(request,con)
+        if not customer:raise HTTPException(401,"Sign in required")
+        row=con.execute("SELECT points FROM loyalty_wallet WHERE customer_id=?",(customer["id"],)).fetchone()
+    balance=row["points"] if row else 0
+    if points>balance:raise HTTPException(422,"Insufficient points")
+    estimate=cart_estimate(body.get("items"),get_state() or empty_state())
+    total=estimate["total"]
+    # Preview valuation: 100 points = SAR 1. No debit until real checkout is approved.
+    savings=min(Decimal(total),Decimal(points)/100).quantize(Decimal(".01")) if total is not None else None
+    return {"balance":balance,"points":int(savings*100) if savings is not None else 0,"discount":str(savings) if savings is not None else None,"total":str(Decimal(total)-savings) if savings is not None else None,"binding":False,"redeemed":False,"liveCheckout":False}
