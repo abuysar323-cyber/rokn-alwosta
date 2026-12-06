@@ -102,3 +102,23 @@ def test_atomic_loyalty_and_print_assets(monkeypatch):
         monkeypatch.setattr(module,"ALLOW_TEST_ORDERS",False)
         assert c.post("/api/orders",data=data).status_code==503
         assert c.get("/api/customer/loyalty").json()["points"]==800
+
+def test_admin_login_fallback_and_errors():
+    with TestClient(app,base_url="https://testserver") as c:
+        page=c.get("/admin")
+        assert page.status_code==200 and 'action="/admin/sign-in"' in page.text
+        assert 'id="login-error"' in page.text
+        assert "no-store" in page.headers["cache-control"]
+        assert c.get("/admin-login.js").status_code==200
+        assert c.post("/api/admin/login",json={"email":"wrong@example.invalid","password":"wrong"}).status_code==401
+        bad=c.post("/admin/sign-in",data={"email":"wrong@example.invalid","password":"wrong"})
+        assert bad.status_code==401 and "بيانات الدخول غير صحيحة" in bad.text
+        good=c.post("/admin/sign-in",data={"email":os.environ["ADMIN_EMAIL"],"password":os.environ["ADMIN_PASSWORD"]},follow_redirects=False)
+        assert good.status_code==303 and good.headers["location"]=="/admin"
+        assert "httponly" in good.headers["set-cookie"].lower()
+        assert c.get("/api/admin/session").json()["authenticated"]
+        assert 'id="admin-dashboard-box"' in c.get("/admin").text
+        assert '/print-tools.js' not in c.get("/admin").text
+        assert c.post("/api/admin/logout",json={}).status_code==200
+        assert not c.get("/api/admin/session").json()["authenticated"]
+        assert "caches.delete" in c.get("/sw.js").text
