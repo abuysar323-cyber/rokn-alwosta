@@ -265,7 +265,7 @@ async def security_headers(request: Request, call_next):
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     if IS_PRODUCTION:
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-    response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://wa.me"
+    response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://wa.me"
     if request.url.path.startswith("/api/") or request.url.path == "/admin":
         response.headers["Cache-Control"] = "no-store"
     response.headers["X-Robots-Tag"] = "noindex, nofollow"
@@ -305,7 +305,7 @@ def render_portal(admin: bool = False):
         html=html.replace("</head>",'<script type="application/ld+json">'+json.dumps(schema,ensure_ascii=False)+'</script></head>',1)
     html=html.replace('location.pathname!=="/admin"','!location.pathname.startsWith("/admin")').replace('location.pathname === "/admin"','location.pathname.startsWith("/admin")')
     html=html.replace('categoryLabel: catMap[cat],','categoryLabel: document.getElementById("adm-srv-cat").selectedOptions[0].textContent,',1)
-    html=html.replace("</body>",'<script src="/portal-config.js"></script><script src="/preview-features.js"></script></body>',1)
+    html=html.replace("</body>",'<script src="/portal-config.js"></script><script src="/preview-features.js"></script><script src="/print-tools.js"></script></body>',1)
     return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
 
@@ -1102,5 +1102,71 @@ const receipt=panel('بيان الطلب التجريبي');const [rl,ref]=input
 }
 const toggle=btn('الباقات والتسويق والمعرض',async()=>{box.hidden=!box.hidden;if(!box.hidden){await load();box.scrollIntoView({block:'start'})}});dash.prepend(toggle);const sync=()=>{toggle.hidden=state.adminSession?.role!=='owner';if(toggle.hidden)box.hidden=true};sync();new MutationObserver(sync).observe(dash,{attributes:true,attributeFilter:['style']});
 })().catch(e=>console.error('Preview extensions',e));
+
+"""
+
+@app.get("/print-tools.js")
+def print_tools_script():
+    return Response(PRINT_TOOLS_JS,media_type="application/javascript",headers={"Cache-Control":"no-store"})
+
+PRINT_TOOLS_JS = r"""
+
+(()=>{
+if(location.pathname.startsWith('/admin'))return;
+const $=id=>document.getElementById(id);
+const el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n};
+const button=(text,fn)=>{const b=el('button',text);b.type='button';b.className='btn btn-outline btn-sm';b.onclick=()=>Promise.resolve().then(fn).catch(e=>showToast(e.message));return b};
+const langKey='rukn-language';
+let en=localStorage.getItem(langKey)==='en';
+const pairs={'الرئيسية':'Home','الخدمات':'Services','خدماتنا':'Our services','حاسبة الطباعة':'Print calculator','آلية العمل':'How it works','متابعة الطلب / طلباتي':'Track orders / My orders','متابعة الطلب':'Track order','تواصل وشكاوى':'Contact and complaints','السلة':'Cart','كل الخدمات':'All services','الطباعة الرقمية':'Digital printing','الخدمات الطلابية':'Student services','الخدمات العامة والحكومية':'Public and government services','اطلب خدمتك الآن':'Request a service','استعرض الخدمات':'Browse services','تواصل مباشر واتساب':'Contact via WhatsApp','الخصوصية':'Privacy','الشروط':'Terms','إغلاق':'Close','تفريغ السلة':'Empty cart','إتمام إرسال الطلب':'Submit order','عرض سعر':'Request a quote','معاينة حية للطباعة':'Live print preview','السابق':'Previous','التالي':'Next','محول الصور وملفات PDF':'Image and PDF converter','إرسال الملف للطباعة الآن':'Send file to printing','تحويل الصور ودمج PDF':'Convert images and merge PDFs','تحويل PDF إلى صور':'Convert PDF to images','تنزيل الناتج':'Save output','أبيض وأسود':'Black and white','ملون':'Colour','وجه واحد':'Single-sided','وجهين':'Double-sided','بدون تغليف':'No binding','تغليف حراري':'Thermal binding','تدبيس':'Stapling','تخريم':'Hole punching','كود الخصم':'Discount code','حساب الخصم التجريبي':'Preview discount','باقات التوفير والاشتراكات':'Packages and subscriptions','خدمات ركن الوسطى':'Our team','خدمة العملاء':'Customer service','معرض أعمالنا':'Gallery','الإعلانات':'Announcements','صور الخدمات':'Service images','الأسعار تمثل أتعاب الخدمة ولا تشمل الرسوم الحكومية':'Service fees exclude government charges','شركة ركن الوسطى للخدمات والطباعة الرقمية':'Rukn Alwasata Services & Digital Printing','ركن الوسطى للخدمات والطباعة الرقمية':'Rukn Alwasata Services & Digital Printing','خدماتك في مكان واحد':'All your services in one place','وجهتك المتكاملة للطباعة والخدمات الطلابية والعامة':'Your destination for printing, student and public services'};
+const original=new WeakMap();
+function language(){
+ document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';localStorage.setItem(langKey,en?'en':'ar');
+ const mark=document.querySelector('.brand-mark');if(mark)mark.textContent=en?'R':'ر';
+ const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+ while(n=walk.nextNode()){if(n.parentElement.closest('script,style,textarea,[hidden],#admin-section'))continue;const old=original.get(n)||n.nodeValue;const key=old.trim();if(pairs[key]){original.set(n,old);n.nodeValue=en?old.replace(key,pairs[key]):old}}
+ for(const s of state.services){const card=[...document.querySelectorAll('.service-title')].find(x=>x.textContent===s.title||x.textContent===s.title_en);if(card&&s.title_en)card.textContent=en?s.title_en:s.title}
+}
+const toggle=button('AR | EN',()=>{en=!en;language()});document.querySelector('.header-actions')?.prepend(toggle);
+let pdfjsPromise,libPromise;
+async function pdfjs(){if(!pdfjsPromise)pdfjsPromise=import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';return m});return pdfjsPromise}
+async function pdflib(){if(!libPromise)libPromise=new Promise((resolve,reject)=>{const s=el('script');s.src='https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';s.onload=()=>resolve(window.PDFLib);s.onerror=()=>reject(Error('PDF library unavailable'));document.head.append(s)});return libPromise}
+const root=$('calculator-section');if(!root)return;
+const preview=el('section');preview.className='panel-card';preview.style.margin='16px auto';preview.style.maxWidth='900px';preview.append(el('h3','معاينة حية للطباعة'));
+const file=el('input');file.type='file';file.accept='.pdf,image/jpeg,image/png';
+const canvas=el('canvas');canvas.style.cssText='display:block;max-width:100%;height:auto;margin:16px auto;background:white;box-shadow:0 3px 16px #0002';
+const status=el('p');let doc=null,page=1,selected=null,image=null,rendering=false;
+async function draw(){
+ if(rendering)return;rendering=true;
+ try{if(doc){const p=await doc.getPage(page);const v=p.getViewport({scale:Math.min(1.6,850/p.getViewport({scale:1}).width)});canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);await p.render({canvasContext:canvas.getContext('2d'),viewport:v}).promise;status.textContent=page+' / '+doc.numPages}
+ else if(image){const scale=Math.min(1,850/image.width);canvas.width=image.width*scale;canvas.height=image.height*scale;canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);status.textContent='1 / 1'}
+ canvas.style.filter=$('calc-color').value==='bw'?'grayscale(1)':'none';canvas.style.border=$('calc-finishing').value==='spiral'?'8px dotted #555':$('calc-finishing').value==='thermal'?'6px solid #ddd':'none';canvas.style.maxWidth={A3:'100%',A4:'85%',A5:'65%'}[$('calc-size').value]||'100%';
+ }finally{rendering=false}
+}
+async function accept(f){if(!f||f.size>20*1024*1024)throw Error('Choose a file up to 20 MB');selected=f;doc=null;image=null;page=1;
+ if(f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf')){doc=await (await pdfjs()).getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;if(doc.numPages>10000)throw Error('Too many pages');$('calc-pages').value=doc.numPages}
+ else{image=await createImageBitmap(f);$('calc-pages').value=1}
+ recalculatePrint();await draw();
+ // Keep the selected original available to the existing order form, without uploading it.
+ const target=$('order-attachment');if(target){const dt=new DataTransfer();dt.items.add(f);target.files=dt.files;target.dispatchEvent(new Event('change'))}
+}
+file.onchange=()=>accept(file.files[0]).catch(e=>showToast(e.message));
+preview.append(file,canvas,status,button('السابق',async()=>{if(doc&&page>1&&!rendering){page--;await draw()}}),button('التالي',async()=>{if(doc&&page<doc.numPages&&!rendering){page++;await draw()}}));
+for(const id of ['calc-color','calc-finishing','calc-size'])$(id)?.addEventListener('change',()=>draw().catch(e=>showToast(e.message)));
+root.append(preview);
+const conv=el('section');conv.className='panel-card';conv.style.cssText='margin:16px auto;max-width:900px';conv.append(el('h3','محول الصور وملفات PDF'));
+let mode='merge',output=null,outputUrl=null;
+const source=el('input');source.type='file';source.multiple=true;source.accept='.pdf,image/jpeg,image/png';
+const format=el('select');format.add(new Option('PNG','image/png'));format.add(new Option('JPG','image/jpeg'));format.hidden=true;
+const outputBox=el('div');
+function reset(){output=null;if(outputUrl)URL.revokeObjectURL(outputUrl);outputUrl=null;outputBox.replaceChildren()}
+function setMode(m){mode=m;reset();source.value='';source.multiple=m==='merge';source.accept=m==='merge'?'.pdf,image/jpeg,image/png':'.pdf';format.hidden=m==='merge'}
+conv.append(button('تحويل الصور ودمج PDF',()=>setMode('merge')),button('تحويل PDF إلى صور',()=>setMode('images')),source,format,button('تنفيذ التحويل / Convert',async()=>{
+ reset();const files=[...source.files];if(!files.length||files.length>20||files.reduce((n,f)=>n+f.size,0)>40*1024*1024)throw Error('Select up to 20 files / 40 MB');
+ if(mode==='merge'){const L=await pdflib(),dest=await L.PDFDocument.create();for(const f of files){const bytes=await f.arrayBuffer();if(f.name.toLowerCase().endsWith('.pdf')){const src=await L.PDFDocument.load(bytes);for(const p of await dest.copyPages(src,src.getPageIndices()))dest.addPage(p)}else{const img=f.type==='image/png'?await dest.embedPng(bytes):await dest.embedJpg(bytes);const p=dest.addPage([595.28,841.89]);const scale=Math.min(555/img.width,801/img.height);p.drawImage(img,{x:(595.28-img.width*scale)/2,y:(841.89-img.height*scale)/2,width:img.width*scale,height:img.height*scale})}}output=new File([await dest.save()],'rukn-merged.pdf',{type:'application/pdf'});outputUrl=URL.createObjectURL(output);const a=el('a','تنزيل الناتج');a.href=outputUrl;a.download=output.name;outputBox.append(a)}
+ else{const f=files[0],d=await (await pdfjs()).getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;if(d.numPages>50)throw Error('Maximum 50 pages per conversion');for(let i=1;i<=d.numPages;i++){const p=await d.getPage(i),v=p.getViewport({scale:1.5}),cv=el('canvas');cv.width=Math.ceil(v.width);cv.height=Math.ceil(v.height);if(cv.width*cv.height>16000000)throw Error('Page too large');await p.render({canvasContext:cv.getContext('2d'),viewport:v}).promise;const blob=await new Promise(resolve=>cv.toBlob(resolve,format.value,.9));const url=URL.createObjectURL(blob),a=el('a','Page '+i);a.href=url;a.download='page-'+i+(format.value==='image/png'?'.png':'.jpg');a.style.display='block';outputBox.append(a);a.addEventListener('click',()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true})}output=f}
+}),outputBox,button('إرسال الملف للطباعة الآن',async()=>{if(!output)throw Error('Convert a file first');await accept(output);preview.scrollIntoView({behavior:'smooth'})}));root.append(conv);
+language();setTimeout(language,900);
+})();
 
 """
