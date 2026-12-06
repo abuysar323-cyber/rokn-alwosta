@@ -128,6 +128,23 @@ def password_hash(password, salt=None):
     salt = salt or secrets.token_hex(16)
     return salt + ':' + hashlib.pbkdf2_hmac('sha256',password.encode(),bytes.fromhex(salt),600000).hex()
 
+def migrate_owner_credentials():
+    # Explicit, one-time operator reset. Never store plaintext in SQLite or Git.
+    username=os.environ.get("ADMIN_USERNAME","").strip()
+    password=os.environ.get("OWNER_RESET_PASSWORD","")
+    reset_id=os.environ.get("OWNER_RESET_ID","").strip()
+    if not reset_id:return
+    if not re.fullmatch(r"[0-9]{6,20}",username) or not 8<=len(password)<=256:
+        raise RuntimeError("Invalid owner reset configuration")
+    with db() as con:
+        con.execute("BEGIN IMMEDIATE")
+        con.execute("CREATE TABLE IF NOT EXISTS owner_reset_history (id TEXT PRIMARY KEY)")
+        if con.execute("SELECT 1 FROM owner_reset_history WHERE id=?",(reset_id,)).fetchone():return
+        con.execute("INSERT INTO owner_security VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET username=excluded.username,password_hash=excluded.password_hash,version=excluded.version",(username,password_hash(password),secrets.token_hex(32)))
+        con.execute("INSERT INTO owner_reset_history VALUES(?)",(reset_id,))
+
+migrate_owner_credentials()
+
 def team_public(row):
     return {**{k:row[k] for k in ('email','name','role','department','phone','active')},'permissions':json.loads(row['perms'])}
 
@@ -283,8 +300,10 @@ async def security_headers(request: Request, call_next):
     if IS_PRODUCTION:
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://wa.me"
-    if request.url.path.startswith("/api/") or request.url.path == "/admin":
-        response.headers["Cache-Control"] = "no-store"
+    if request.url.path.startswith("/api/") or request.url.path.startswith("/admin"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
     response.headers["X-Robots-Tag"] = "noindex, nofollow"
     return response
 
@@ -346,7 +365,7 @@ def admin_login_page(error="", status=200):
     hidden="" if message else " hidden"
     return HTMLResponse("""<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=yes,maximum-scale=5"><title>غرفة الإدارة | ركن الوسطى</title><style>
     *{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f6f7f9;color:#111827;line-height:1.7}header{background:white;padding:18px;border-bottom:1px solid #ddd;color:#851f20;font-weight:bold}main{max-width:460px;margin:48px auto;padding:24px;background:white;border:1px solid #ddd;border-radius:16px}label{display:block;margin-top:12px}input,button{width:100%;font:inherit;padding:12px;border:1px solid #aaa;border-radius:8px}button{background:#851f20;color:white;border:0;margin-top:20px;cursor:pointer}button:disabled{opacity:.7}#login-error{background:#fef2f2;color:#991b1b;border:1px solid #fca5a5;padding:12px;border-radius:8px}a{color:#851f20} [hidden]{display:none!important}@media(max-width:500px){main{margin:24px 16px}}
-    </style></head><body><header>شركة ركن الوسطى للخدمات والطباعة الرقمية</header><main><h1>غرفة الإدارة</h1><p>تسجيل دخول المالك والموظفين</p><div id="login-error" role="alert" aria-live="assertive" """+hidden+""">"""+message+"""</div><form id="admin-login-form" method="post" action="/admin/sign-in"><label for="admin-email-input">اسم المستخدم الرقمي أو البريد الإلكتروني</label><input id="admin-email-input" name="email" type="text" autocomplete="username" required maxlength="254"><label for="admin-passcode-input">كلمة المرور</label><input id="admin-passcode-input" name="password" type="password" autocomplete="current-password" required maxlength="256"><button id="admin-login-submit" type="submit">دخول لوحة الإدارة</button></form><p><a href="/">موقع العملاء</a></p></main><script src="/admin-login.js?v=3"></script></body></html>""",status_code=status,headers={"Cache-Control":"no-store"})
+    </style></head><body><header>شركة ركن الوسطى للخدمات والطباعة الرقمية</header><main><h1>غرفة الإدارة</h1><p>تسجيل دخول المالك والموظفين</p><div id="login-error" role="alert" aria-live="assertive" """+hidden+""">"""+message+"""</div><form id="admin-login-form" method="post" action="/admin/sign-in"><label for="admin-email-input">اسم المستخدم الرقمي أو البريد الإلكتروني</label><input id="admin-email-input" name="email" type="text" autocomplete="username" required maxlength="254"><label for="admin-passcode-input">كلمة المرور</label><input id="admin-passcode-input" name="password" type="password" autocomplete="current-password" required maxlength="256"><button id="admin-login-submit" type="submit">دخول لوحة الإدارة</button></form><p><a href="/">موقع العملاء</a></p></main></body></html>""",status_code=status,headers={"Cache-Control":"no-store"})
 
 @app.get("/admin", response_class=HTMLResponse)
 def admin_page(request:Request):
@@ -519,7 +538,8 @@ async def admin_login(request: Request):
             con.execute('BEGIN IMMEDIATE')
             row=con.execute('SELECT * FROM team WHERE email=? AND active=1',(email,)).fetchone()
             stored=row['password'] if row else password_hash('dummy','0'*32)
-            valid=hmac.compare_digest(password_hash(supplied,stored.split(':')[0]),stored)
+            try:valid=hmac.compare_digest(password_hash(supplied,stored.split(':')[0]),stored)
+            except (ValueError,TypeError):valid=False
             if not row or not valid:raise HTTPException(401,'بيانات الدخول غير صحيحة.')
             token=secrets.token_urlsafe(32)
             con.execute('DELETE FROM team_sessions WHERE expires<=?',(int(time.time()),))
@@ -949,7 +969,7 @@ def portal_icon():
 @app.get("/sw.js")
 def service_worker():
     # Network-only: never cache private pages, sessions, orders or attachments.
-    return Response("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())await caches.delete(k);await self.clients.claim()})()));/* network-only v5: no fetch interception */",media_type="application/javascript",headers={"Cache-Control":"no-store"})
+    return Response("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())await caches.delete(k);await self.clients.claim()})()));/* network-only v6: no fetch interception */",media_type="application/javascript",headers={"Cache-Control":"no-store"})
 
 @app.get("/admin/categories")
 def categories_page(request:Request):
