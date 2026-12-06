@@ -304,6 +304,8 @@ def render_portal(admin: bool = False):
         schema={"@context":"https://schema.org","@type":"LocalBusiness","name":"شركة ركن الوسطى للخدمات والطباعة الرقمية","address":{"@type":"PostalAddress","addressLocality":"Riyadh","addressCountry":"SA"},"url":PUBLIC_BASE}
         html=html.replace("</head>",'<script type="application/ld+json">'+json.dumps(schema,ensure_ascii=False)+'</script></head>',1)
     html=html.replace('location.pathname!=="/admin"','!location.pathname.startsWith("/admin")').replace('location.pathname === "/admin"','location.pathname.startsWith("/admin")')
+    html=html.replace('payload.append("cart_items",JSON.stringify(state.cart.map(x=>x.pricing)));','payload.append("cart_items",JSON.stringify(state.cart.map(x=>x.pricing))); const lp=window.ruknLoyaltyPoints||0; if(lp){payload.append("loyalty_points",String(lp)); const sig=JSON.stringify([lp,state.cart,fullName,mobile,details,selectedSrv,document.getElementById("order-department").value,document.getElementById("order-payment").value]); if(window.ruknOrderSignature!==sig){window.ruknOrderSignature=sig;window.ruknOrderKey=crypto.randomUUID();} payload.append("idempotency_key",window.ruknOrderKey); }',1)
+    html=html.replace('const orderRecord = result.order;', 'const orderRecord = result.order; window.ruknLoyaltyPoints=0; window.ruknOrderSignature=null;',1)
     html=html.replace('categoryLabel: catMap[cat],','categoryLabel: document.getElementById("adm-srv-cat").selectedOptions[0].textContent,',1)
     html=html.replace("</body>",'<script src="/portal-config.js"></script><script src="/preview-features.js"></script><script src="/print-tools.js"></script></body>',1)
     return HTMLResponse(html, headers={"Cache-Control": "no-store"})
@@ -526,6 +528,8 @@ async def create_order(
     payment_preference: str = Form(default="quote"),
     consent: str = Form(default=""),
     cart_items: str = Form(default="[]"),
+    loyalty_points: int = Form(default=0),
+    idempotency_key: str = Form(default=""),
 ):
     if not ALLOW_TEST_ORDERS:raise HTTPException(503,"الطلبات الحقيقية غير مفعلة؛ الموقع في مرحلة الاختبار.")
     if consent != "yes":raise HTTPException(422,"يلزم الموافقة على إشعار الاختبار والخصوصية.")
@@ -537,7 +541,8 @@ async def create_order(
     detail = safe_text(details, "التفاصيل", 5000)
     try: structured=json.loads(cart_items)
     except ValueError:raise HTTPException(422,"Invalid cart")
-    with db() as c: account=customer_actor(request,c)
+    if not 0<=loyalty_points<=100000000:raise HTTPException(422,"Invalid points")
+    if loyalty_points and not re.fullmatch(r"[a-zA-Z0-9-]{16,80}",idempotency_key):raise HTTPException(422,"Idempotency key required")
     attachment_id, attachment_name = validate_upload(attachment)
     ref = "RW-" + datetime.now(timezone.utc).strftime("%Y%m%d") + "-" + secrets.token_hex(16).upper()
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -550,21 +555,51 @@ async def create_order(
         "createdAt": now, "attachmentId": attachment_id, "attachmentName": attachment_name,
         "department": department, "paymentPreference": payment_preference, "paymentStatus":"unpaid", "quoteVersion":0, "consentAt":now,
     }
-    def mutate(state):
+    fingerprint=hashlib.sha256(json.dumps([customer,phone,summary,detail,department,payment_preference,structured,loyalty_points],ensure_ascii=False,sort_keys=True).encode()).hexdigest()
+    reused=False
+    def mutate(state, con):
+        nonlocal record,reused
+        account=customer_actor(request,con)
         record['customerId']=account['id'] if account else None
+        if loyalty_points and not account:raise HTTPException(401,"Sign in required")
+        if loyalty_points:
+            prior=con.execute("SELECT ref,fingerprint FROM loyalty_redemptions WHERE customer_id=? AND request_key=?",(account["id"],idempotency_key)).fetchone()
+            if prior:
+                if prior["fingerprint"]!=fingerprint:raise HTTPException(409,"Request key already used")
+                existing=next((o for o in state.get("orders",[]) if o["ref"]==prior["ref"]),None)
+                if not existing:raise HTTPException(409,"Previous order unavailable")
+                record=existing;reused=True;return
         record['cartEstimate']=cart_estimate(structured,state) if structured else None
+        if loyalty_points:
+            estimate=record["cartEstimate"]
+            if not estimate or estimate["total"] is None:raise HTTPException(422,"Priced cart required")
+            savings=(Decimal(loyalty_points)/Decimal(100)).quantize(Decimal(".01"))
+            if savings>Decimal(estimate["total"]):raise HTTPException(422,"Points exceed cart total")
+            changed=con.execute("UPDATE loyalty_wallet SET points=points-? WHERE customer_id=? AND points>=?",(loyalty_points,account["id"],loyalty_points))
+            if changed.rowcount!=1:raise HTTPException(422,"Insufficient points")
+            con.execute("INSERT INTO loyalty_redemptions VALUES(?,?,?,?,?)",(account["id"],idempotency_key,ref,fingerprint,loyalty_points))
+            record["loyaltyPoints"]=loyalty_points
+            record["loyaltyDiscount"]=str(savings)
+            record["netEstimate"]=str(Decimal(estimate["total"])-savings)
         # A department has one explicitly designated active specialist; never assign by guessing.
         target=state.get('settings',{}).get('departmentContacts',{}).get(department,{}).get('employeeEmail','')
-        with db() as c:
-            row=c.execute('SELECT * FROM team WHERE email=? AND active=1 AND department=?',(target,department)).fetchone()
+        row=con.execute('SELECT * FROM team WHERE email=? AND active=1 AND department=?',(target,department)).fetchone()
         record['assignedTo']=target if row and json.loads(row['perms']) and 'orders_assigned' in json.loads(row['perms']) else None
         state.setdefault("orders", []).insert(0, record)
         state.setdefault("auditLogs", []).insert(0, {"time": now, "actor": "النظام", "action": "استلام طلب جديد " + ref})
-    try:update_state(mutate)
+    try:
+        with db() as con:
+            con.execute("BEGIN IMMEDIATE")
+            row=con.execute("SELECT body FROM app_state WHERE id=1").fetchone()
+            state=json.loads(row["body"]) if row else empty_state()
+            mutate(state,con)
+            if not reused:
+                con.execute("INSERT INTO app_state VALUES(1,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body",(json.dumps(state,ensure_ascii=False,separators=(",",":")),))
     except Exception:
         if attachment_id:(UPLOAD_DIR / attachment_id).unlink(missing_ok=True)
         raise
-    return {"order": {**public_order(record),"mobile":phone}}
+    if reused and attachment_id:(UPLOAD_DIR / attachment_id).unlink(missing_ok=True)
+    return {"order": {**public_order(record),"mobile":phone,"loyaltyPoints":record.get("loyaltyPoints",0),"loyaltyDiscount":record.get("loyaltyDiscount","0.00")}}
 
 
 @app.post("/api/orders/track")
@@ -896,6 +931,7 @@ with db() as con:
     con.execute("CREATE TABLE IF NOT EXISTS preview_features (id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL)")
     con.execute("CREATE TABLE IF NOT EXISTS preview_media (id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, mime TEXT NOT NULL, content BLOB NOT NULL)")
     con.execute("CREATE TABLE IF NOT EXISTS loyalty_wallet (customer_id TEXT PRIMARY KEY REFERENCES customers(id), points INTEGER NOT NULL CHECK(points>=0))")
+    con.execute("CREATE TABLE IF NOT EXISTS loyalty_redemptions (customer_id TEXT NOT NULL REFERENCES customers(id), request_key TEXT NOT NULL, ref TEXT NOT NULL UNIQUE, fingerprint TEXT NOT NULL, points INTEGER NOT NULL CHECK(points>0), PRIMARY KEY(customer_id,request_key))")
 
 def feature_config():
     with db() as con:
@@ -977,7 +1013,7 @@ def loyalty(request:Request):
         customer=customer_actor(request,con)
         if not customer:raise HTTPException(401,"Sign in required")
         row=con.execute("SELECT points FROM loyalty_wallet WHERE customer_id=?",(customer["id"],)).fetchone()
-    return {"points":row["points"] if row else 0,"redeemable":False}
+    return {"points":row["points"] if row else 0,"redeemable":ALLOW_TEST_ORDERS}
 
 @app.post("/api/cart/preview-discount")
 async def preview_discount(request:Request):
@@ -1085,7 +1121,7 @@ if(!admin){
  if(f.specialists.length||f.support.phone||f.support.hours){const p=panel('خدمات ركن الوسطى');for(const s of f.specialists){const card=panel(s.name);for(const id of s.categories){const badge=el('span',cfg.categories.find(c=>c.id===id)?.ar||id);badge.className='cat-badge';badge.style.margin='4px';card.append(badge)}const a=el('a','واتساب '+s.phone);a.href=wa(s.phone);a.className='btn btn-whatsapp btn-sm';card.append(el('p'),a);p.append(card)}if(f.support.phone||f.support.hours){const card=panel('خدمة العملاء');card.append(el('p','الاستفسارات والمتابعة والشكاوى'),el('p',f.support.hours));if(f.support.phone){const a=el('a',f.support.phone);a.href=wa(f.support.phone);card.append(a)}p.append(card)}root.append(p)}
  for(const kind of ['banner','service','gallery']){const images=f.media.filter(m=>m.kind===kind);if(!images.length)continue;const p=panel({banner:'الإعلانات',service:'صور الخدمات',gallery:'معرض أعمالنا'}[kind]);for(const m of images){const img=el('img');img.src='/media/'+m.id;img.alt=m.title;img.loading='lazy';img.style.cssText='max-width:100%;width:280px;border-radius:12px;margin:8px';img.onerror=()=>img.remove();p.append(img)}root.append(p)}
  const [l,code]=input('كود الخصم');const cart=$('cart-items-list');const result=el('p');const w=el('p');cart.after(l,btn('حساب الخصم التجريبي',async()=>{const r=await apiRequest('/api/cart/preview-discount',{method:'POST',body:JSON.stringify({code:code.value,items:state.cart.map(x=>x.pricing)})});result.textContent=r.total===null?'السعر بعد المراجعة':'الإجمالي التقديري بعد الخصم: '+r.total+' ر.س (غير ملزم)'}),result,w);
- try{const v=await apiRequest('/api/customer/loyalty');w.textContent='رصيد النقاط: '+v.points+' — خصم تجريبي فقط';const [pl,pi]=input('النقاط المراد استخدامها','0');pi.type='number';pi.min='0';pi.max=String(v.points);pi.step='1';w.after(pl,btn('حساب خصم النقاط',async()=>{const r=await apiRequest('/api/cart/loyalty-estimate',{method:'POST',body:JSON.stringify({points:Number(pi.value),items:state.cart.map(x=>x.pricing)})});result.textContent=r.total===null?'السعر بعد المراجعة':'بعد خصم النقاط: '+r.total+' ر.س (تقديري، دون خصم الرصيد)'}))}catch(_){w.textContent='نقاط الولاء: سجّل الدخول لعرض الرصيد'}
+ try{const v=await apiRequest('/api/customer/loyalty');w.textContent='رصيد النقاط: '+v.points+' — خصم تجريبي فقط';const [pl,pi]=input('النقاط المراد استخدامها','0');pi.type='number';pi.min='0';pi.max=String(v.points);pi.step='1';pi.oninput=()=>{window.ruknLoyaltyPoints=0};w.after(pl,btn('حساب خصم النقاط',async()=>{const r=await apiRequest('/api/cart/loyalty-estimate',{method:'POST',body:JSON.stringify({points:Number(pi.value),items:state.cart.map(x=>x.pricing)})});window.ruknLoyaltyPoints=r.points;result.textContent=r.total===null?'السعر بعد المراجعة':'بعد خصم النقاط: '+r.total+' ر.س (تقديري)'}))}catch(_){w.textContent='نقاط الولاء: سجّل الدخول لعرض الرصيد'}
  const track=$('tracking-result-box');track.after(btn('عرض بيان الطلب / طباعة',async()=>{const r=await fetch('/api/track/receipt',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:$('track-ref-input').value,mobile:$('track-mobile-input').value})});if(!r.ok)throw Error('تعذر العثور على الطلب');const url=URL.createObjectURL(new Blob([await r.text()],{type:'text/html'}));const a=el('a','فتح بيان الطلب');a.href=url;a.target='_blank';a.rel='noopener';track.after(a)}));
  if(f.bot_url){const a=el('a','محادثة الدعم');a.href=f.bot_url;a.target='_blank';a.rel='noopener noreferrer';a.className='btn btn-primary';a.style.cssText='position:fixed;bottom:88px;inset-inline-end:16px;z-index:45;border-radius:999px';document.body.append(a)}
  return;
