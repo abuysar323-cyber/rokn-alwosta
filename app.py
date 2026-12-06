@@ -20,7 +20,7 @@ from contextlib import contextmanager
 from dotenv import load_dotenv
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from starlette.middleware.sessions import SessionMiddleware
 
 
@@ -307,7 +307,9 @@ def render_portal(admin: bool = False):
     html=html.replace('payload.append("cart_items",JSON.stringify(state.cart.map(x=>x.pricing)));','payload.append("cart_items",JSON.stringify(state.cart.map(x=>x.pricing))); const lp=window.ruknLoyaltyPoints||0; if(lp){payload.append("loyalty_points",String(lp)); const sig=JSON.stringify([lp,state.cart,fullName,mobile,details,selectedSrv,document.getElementById("order-department").value,document.getElementById("order-payment").value]); if(window.ruknOrderSignature!==sig){window.ruknOrderSignature=sig;window.ruknOrderKey=crypto.randomUUID();} payload.append("idempotency_key",window.ruknOrderKey); }',1)
     html=html.replace('const orderRecord = result.order;', 'const orderRecord = result.order; window.ruknLoyaltyPoints=0; window.ruknOrderSignature=null;',1)
     html=html.replace('categoryLabel: catMap[cat],','categoryLabel: document.getElementById("adm-srv-cat").selectedOptions[0].textContent,',1)
-    html=html.replace("</body>",'<script src="/portal-config.js"></script><script src="/preview-features.js"></script><script src="/print-tools.js"></script></body>',1)
+    assets='<script src="/portal-config.js"></script><script src="/preview-features.js"></script>'
+    if not admin:assets+='<script src="/print-tools.js"></script>'
+    html=html.replace("</body>",assets+"</body>",1)
     return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
 
@@ -316,9 +318,53 @@ def home():
     return render_portal()
 
 
+def admin_login_page(error="", status=200):
+    from html import escape
+    message=escape(str(error))
+    hidden="" if message else " hidden"
+    return HTMLResponse("""<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=yes,maximum-scale=5"><title>غرفة الإدارة | ركن الوسطى</title><style>
+    *{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f6f7f9;color:#111827;line-height:1.7}header{background:white;padding:18px;border-bottom:1px solid #ddd;color:#851f20;font-weight:bold}main{max-width:460px;margin:48px auto;padding:24px;background:white;border:1px solid #ddd;border-radius:16px}label{display:block;margin-top:12px}input,button{width:100%;font:inherit;padding:12px;border:1px solid #aaa;border-radius:8px}button{background:#851f20;color:white;border:0;margin-top:20px;cursor:pointer}button:disabled{opacity:.7}#login-error{background:#fef2f2;color:#991b1b;border:1px solid #fca5a5;padding:12px;border-radius:8px}a{color:#851f20} [hidden]{display:none!important}@media(max-width:500px){main{margin:24px 16px}}
+    </style></head><body><header>شركة ركن الوسطى للخدمات والطباعة الرقمية</header><main><h1>غرفة الإدارة</h1><p>تسجيل دخول المالك والموظفين</p><div id="login-error" role="alert" aria-live="assertive" """+hidden+""">"""+message+"""</div><form id="admin-login-form" method="post" action="/admin/sign-in"><label for="admin-email-input">البريد الإلكتروني</label><input id="admin-email-input" name="email" type="email" autocomplete="username" required maxlength="254"><label for="admin-passcode-input">كلمة المرور</label><input id="admin-passcode-input" name="password" type="password" autocomplete="current-password" required maxlength="256"><button id="admin-login-submit" type="submit">دخول لوحة الإدارة</button></form><p><a href="/">موقع العملاء</a></p></main><script src="/admin-login.js?v=3"></script></body></html>""",status_code=status,headers={"Cache-Control":"no-store"})
+
 @app.get("/admin", response_class=HTMLResponse)
-def admin_page():
+def admin_page(request:Request):
+    try:actor(request)
+    except HTTPException:return admin_login_page()
     return render_portal(admin=True)
+
+@app.post("/admin/sign-in")
+async def admin_native_login(request:Request):
+    try:
+        await admin_login(request)
+    except HTTPException as e:
+        return admin_login_page(e.detail,e.status_code)
+    return RedirectResponse("/admin",status_code=303)
+
+@app.get("/admin-login.js")
+def admin_login_asset():
+    return Response(ADMIN_LOGIN_JS,media_type="application/javascript",headers={"Cache-Control":"no-store"})
+
+ADMIN_LOGIN_JS = r"""
+(()=>{
+const form=document.getElementById('admin-login-form'),error=document.getElementById('login-error'),button=document.getElementById('admin-login-submit');
+if(!form||!error||!button)return;
+form.addEventListener('submit',async event=>{
+ event.preventDefault();if(button.disabled)return;
+ error.hidden=true;button.disabled=true;button.textContent='جاري التحقق...';
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+ try{
+ const response=await fetch('/api/admin/login',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:form.elements.email.value.trim(),password:form.elements.password.value}),signal:controller.signal});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||!data.authenticated)throw Error(typeof data.detail==='string'?data.detail:'تعذر تسجيل الدخول ('+response.status+')');
+ const check=await fetch('/api/admin/session',{credentials:'same-origin',cache:'no-store',signal:controller.signal});
+ const session=await check.json();
+ if(!check.ok||!session.authenticated)throw Error('لم تُحفظ جلسة الدخول. تأكد من السماح بملفات تعريف الارتباط.');
+ form.elements.password.value='';location.replace('/admin');
+ }catch(e){error.textContent=e.name==='AbortError'?'انتهت مهلة الاتصال. حاول مجدداً.':(e.message||'تعذر الاتصال بالخادم');error.hidden=false;error.scrollIntoView({block:'nearest'});}
+ finally{clearTimeout(timer);button.disabled=false;button.textContent='دخول لوحة الإدارة'}
+});
+})();
+"""
 
 @app.get("/api/catalog")
 def catalog():
@@ -435,7 +481,13 @@ async def admin_login(request: Request):
     if not ADMIN_PASSWORD or not ADMIN_EMAIL:
         raise HTTPException(status_code=503, detail="لم تُضبط كلمة مرور الإدارة على الخادم.")
     rate_limit(request, "login", 8, 15 * 60)
-    body = await request.json()
+    try:
+        if "application/json" in request.headers.get("content-type",""):
+            body=await request.json()
+        else:
+            body=dict(await request.form())
+    except Exception:raise HTTPException(400,"بيانات الدخول غير صالحة.")
+    if not isinstance(body,dict):raise HTTPException(400,"بيانات الدخول غير صالحة.")
     supplied = str(body.get("password", ""))[:256]
     email = str(body.get("email", "")).strip().lower()[:254]
     if not (hmac.compare_digest(supplied.encode(), ADMIN_PASSWORD.encode()) & hmac.compare_digest(email.encode(), ADMIN_EMAIL.encode())):
@@ -870,10 +922,12 @@ def portal_icon():
 @app.get("/sw.js")
 def service_worker():
     # Network-only: never cache private pages, sessions, orders or attachments.
-    return Response("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',()=>{});",media_type="application/javascript",headers={"Cache-Control":"no-store"})
+    return Response("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())await caches.delete(k);await self.clients.claim()})()));/* network-only v3: no fetch interception */",media_type="application/javascript",headers={"Cache-Control":"no-store"})
 
 @app.get("/admin/categories")
-def categories_page():
+def categories_page(request:Request):
+    try:actor(request)
+    except HTTPException:return RedirectResponse("/admin",status_code=303)
     return render_portal(admin=True)
 
 @app.get("/track")
