@@ -1255,7 +1255,7 @@ function language(){
  const mark=document.querySelector('.brand-mark');if(mark&&mark.textContent!==(en?'R':'ر'))mark.textContent=en?'R':'ر';
  const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
  while(n=walk.nextNode()){
- if(n.parentElement.closest('script,style,textarea,#admin-section'))continue;
+ if(n.parentElement.closest('script,style,textarea,#admin-section,.official-footer'))continue;
  const prev=original.get(n);const old=prev&&n.nodeValue===prev.rendered?prev.source:n.nodeValue;
  const value=en?translateText(old):old;
  original.set(n,{source:old,rendered:value});if(n.nodeValue!==value)n.nodeValue=value;
@@ -1370,14 +1370,17 @@ def legal_page(title,arabic,english):
 
 @app.get("/privacy")
 def privacy_page():
+    return official_policy_page("privacy")
     return legal_page("سياسة الخصوصية / Privacy policy","تستخدم شركة ركن الوسطى بيانات الاتصال والحساب وتفاصيل الطلب والملفات اللازمة لتقديم الخدمة ومتابعتها. لا ترسل كلمات المرور الحكومية أو البنكية أو رموز التحقق. لا تتاح معالجة المدفوعات الإلكترونية حالياً. يمكنك طلب حذف الحساب من صفحة حذف الحساب. تُراجع مدة الاحتفاظ بالسجلات المطلوبة نظامياً قبل الإطلاق التجاري.","Rukn Alwasata uses account, contact, order and attachment data to process and track services. Never submit government or bank credentials or verification codes. Online payments are not currently available. Account deletion is available from the deletion page. Statutory record retention must be reviewed before commercial launch.")
 
 @app.get("/terms")
 def terms_page():
+    return official_policy_page("terms")
     return legal_page("شروط الاستخدام / Terms of use","نقدم خدمات الطباعة والمساندة والإرشاد ولا نمثل جهة حكومية. يخضع الطلب لمراجعة السعر والنطاق قبل بدء التنفيذ. لا يتم تحصيل مبلغ إلكترونياً حالياً. لا ترسل محتوى غير مصرح لك بمشاركته.","We provide printing and guidance services and do not represent government agencies. Scope and price are reviewed before work begins. Online payment is currently unavailable. Submit only content you are authorised to share.")
 
 @app.get("/account-deletion")
 def account_deletion_page():
+    return official_policy_page("deletion",'<form method="post" action="/account-deletion"><label>Login / معرف الحساب<input name="login" required autocomplete="username"></label><label>Password / كلمة المرور<input name="password" type="password" required autocomplete="current-password"></label><label><input type="checkbox" name="confirm" value="yes" required>Confirm deletion / تأكيد الحذف</label><button type="submit">Delete / حذف</button></form>')
     return HTMLResponse("""<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>حذف الحساب</title><body style="font-family:Arial;line-height:1.8;max-width:650px;margin:24px auto;padding:16px"><a href="/">الرئيسية / Home</a><h1>حذف الحساب / Delete account</h1><p>حذف الحساب يزيل بيانات تسجيل الدخول والجلسات والنقاط، ويزيل ربط الطلبات بالحساب. تبقى سجلات الطلبات منفصلة لمراجعة الالتزامات النظامية. العملية لا يمكن التراجع عنها.</p><p dir="ltr">Deletion removes login details, sessions and loyalty points and disconnects orders from the account. Order records remain separately for legal retention review. This cannot be undone.</p><form method="post" action="/account-deletion"><label>البريد أو معرف الحساب / Login <input name="login" required autocomplete="username"></label><p><label>كلمة المرور / Password <input name="password" type="password" required autocomplete="current-password"></label></p><label><input type="checkbox" name="confirm" value="yes" required> أوافق على الحذف النهائي / Confirm permanent deletion</label><p><button type="submit">حذف حسابي / Delete my account</button></p></form></body></html>""",headers={"Cache-Control":"no-store"})
 
 @app.post("/account-deletion")
@@ -1427,3 +1430,114 @@ async def change_owner_security(request:Request):
         con.execute("INSERT INTO owner_security VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET username=excluded.username,password_hash=excluded.password_hash,version=excluded.version",(username,stored,secrets.token_hex(32)))
     request.session.clear()
     return {"ok":True,"reauthenticate":True}
+
+# Corporate settings are separate from operational and authentication data.
+with db() as con:
+    con.execute("CREATE TABLE IF NOT EXISTS official_config (id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL)")
+POLICIES={
+"privacy":("سياسة الخصوصية وحماية البيانات","Privacy and data protection","نستخدم بيانات الحساب والتواصل والطلبات لمعالجة الخدمة. لا ترسل رقم الهوية أو صورتها أو كلمات المرور الحكومية أو رموز التحقق. يمكن طلب الوصول والتصحيح والإتلاف عبر خدمة العملاء وفق النظام والاستثناءات النظامية. تخضع مدد الاحتفاظ ونقل البيانات للمراجعة قبل الإطلاق التجاري.","We use account, contact and order data to provide services. Do not send identity documents, government passwords or verification codes. Contact customer service for access, correction or deletion requests under applicable law. Retention periods and international transfers require review before commercial launch."),
+"terms":("الشروط والأحكام","Terms and conditions","نقدم خدمات الطباعة والإرشاد ولا نمثل جهة حكومية. يُراجع نطاق العمل والسعر والمدة قبل التنفيذ. لا تنتقص الشروط من حقوق المستهلك النظامية. التحصيل الإلكتروني غير متاح حالياً.","We provide printing and guidance, not government representation. Scope, price and timing are reviewed before work begins. Statutory consumer rights remain unaffected. Online collection is currently unavailable."),
+"refund":("الاسترجاع والإلغاء والشكاوى","Refunds, cancellation and complaints","يمكن طلب الإلغاء قبل التنفيذ. تخضع حقوق الفسخ والاسترداد والاستثناءات للأنظمة السعودية، بما فيها المنتجات المصنوعة حسب مواصفات العميل، دون الإخلال بحقوقه في حال العيب أو عدم المطابقة. تقدم الشكوى لخدمة العملاء برقم الطلب. الهدف المقترح للرد يومان عمل والمعالجة سبعة أيام عمل، دون تقييد حق التصعيد للجهات المختصة.","Cancellation may be requested before work begins. Refund and cancellation rights and exceptions are governed by Saudi law, including custom-made products, without limiting rights for defects or nonconformity. Submit complaints to customer service with the order reference. Proposed service targets are two business days for a response and seven for resolution, without limiting escalation rights."),
+"deletion":("إدارة وحذف الحساب","Manage and delete account","بعد التحقق من كلمة المرور والتأكيد، يحذف الحساب والجلسات والنقاط ويُفصل ربط الطلبات بالحساب. تبقى سجلات الطلبات وفق الالتزامات النظامية. الحذف نهائي.","After password verification and confirmation, the account, sessions and points are deleted and orders disconnected. Order records remain subject to legal retention. Deletion is permanent.")
+}
+POLICY_PATHS={"privacy":"/privacy","terms":"/terms","refund":"/refund-policy","deletion":"/account-deletion"}
+OFFICIAL_FIELDS=("cr","vat","address_ar","address_en","verification_number","certificate_url","phone","email","maps","bank","beneficiary","iban")
+def official_config():
+    with db() as con:
+        row=con.execute("SELECT body FROM official_config WHERE id=1").fetchone()
+    saved=json.loads(row["body"]) if row else {}
+    return {"details":{k:saved.get("details",{}).get(k,"") for k in OFFICIAL_FIELDS},"policies":{k:saved.get("policies",{}).get(k,{"ar":v[2],"en":v[3]}) for k,v in POLICIES.items()},"payment_preferences":saved.get("payment_preferences",{})}
+
+@app.get("/api/admin/official-settings")
+def get_official_config(request:Request):
+    require_admin(request)
+    return official_config()
+
+@app.put("/api/admin/official-settings")
+async def save_official_config(request:Request):
+    require_admin(request)
+    body=await request.json()
+    if not isinstance(body,dict) or not isinstance(body.get("details"),dict) or not isinstance(body.get("policies"),dict):raise HTTPException(422,"Invalid configuration")
+    d={k:checked_string(body["details"].get(k,""),500) for k in OFFICIAL_FIELDS}
+    if d["cr"] and not re.fullmatch(r"[0-9]{10}",d["cr"]):raise HTTPException(422,"Invalid commercial registration")
+    if d["vat"] and not re.fullmatch(r"3[0-9]{13}3",d["vat"]):raise HTTPException(422,"Invalid VAT number")
+    if d["phone"]:d["phone"]=normalize_phone(d["phone"])
+    if d["email"] and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+",d["email"]):raise HTTPException(422,"Invalid email")
+    from urllib.parse import urlsplit
+    for key in ("certificate_url","maps"):
+        if d[key]:
+            u=urlsplit(d[key]);host=u.hostname or ""
+            allowed=host=="business.sa" or host.endswith(".business.sa") if key=="certificate_url" else host in ("maps.google.com","www.google.com","maps.app.goo.gl")
+            if u.scheme!="https" or not allowed or u.username or u.password:raise HTTPException(422,"Invalid official link")
+    d["iban"]=d["iban"].replace(" ","").upper()
+    if d["iban"]:
+        if not re.fullmatch(r"SA[0-9]{22}",d["iban"]):raise HTTPException(422,"Invalid Saudi IBAN")
+        rotated=d["iban"][4:]+d["iban"][:4]
+        if int("".join(str(ord(x)-55) if x.isalpha() else x for x in rotated))%97!=1:raise HTTPException(422,"Invalid IBAN checksum")
+    policies={}
+    for k in POLICIES:
+        p=body["policies"].get(k,{})
+        if not isinstance(p,dict):raise HTTPException(422,"Invalid policy")
+        policies[k]={lang:checked_string(p.get(lang,""),20000) for lang in ("ar","en")}
+        if not all(policies[k].values()):raise HTTPException(422,"Both languages required")
+    prefs=body.get("payment_preferences",{})
+    if not isinstance(prefs,dict) or any(type(v)!=bool for v in prefs.values()):raise HTTPException(422,"Invalid preferences")
+    cfg={"details":d,"policies":policies,"payment_preferences":{k:prefs.get(k,False) for k in ("bank","mada","applepay","visa","tabby","tamara")}}
+    with db() as con:con.execute("INSERT INTO official_config VALUES(1,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body",(json.dumps(cfg,ensure_ascii=False),))
+    return cfg
+
+def official_footer():
+    from html import escape
+    d=official_config()["details"]
+    e=lambda v:escape(v,quote=True)
+    def bilingual(ar,en):return '<span lang="ar">'+e(ar)+'</span><span lang="en" hidden>'+e(en)+'</span>'
+    rows=[bilingual("شركة ركن الوسطى للخدمات والطباعة الرقمية","Rukn Al Wusta Services & Digital Printing Co."),bilingual(d["address_ar"] or "الرياض، المملكة العربية السعودية",d["address_en"] or "Riyadh, Saudi Arabia")]
+    for k,ar,en in [("cr","السجل التجاري","Commercial registration"),("vat","الرقم الضريبي","VAT number")]:
+        if d[k]:rows.append(bilingual(ar,en)+" "+e(d[k]))
+    for k,prefix in [("phone","tel:"),("email","mailto:"),("maps","")]:
+        if d[k]:rows.append('<a rel="noopener noreferrer" href="'+e(prefix+d[k])+'">'+(bilingual("خرائط جوجل","Google Maps") if k=="maps" else e(d[k]))+'</a>')
+    if d["certificate_url"] and d["verification_number"]:
+        rows.append('<a href="'+e(d["certificate_url"])+'" rel="noopener noreferrer" target="_blank">'+bilingual("رابط شهادة التوثيق المدخلة","Submitted verification certificate")+' '+e(d["verification_number"])+'<img src="/verification-qr.png" width="96" height="96" alt="QR"></a>')
+    links=" ".join('<a href="'+POLICY_PATHS[k]+'">'+bilingual(v[0],v[1])+'</a>' for k,v in POLICIES.items())
+    return '<section class="official-footer" style="display:grid;gap:10px;text-align:center;padding:24px;background:white;color:#111827;border-top:1px solid #ddd">'+"".join("<div>"+r+"</div>" for r in rows)+'<nav style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap">'+links+'</nav></section>'
+
+@app.get("/verification-qr.png")
+def verification_qr():
+    d=official_config()["details"]
+    if not d["certificate_url"] or not d["verification_number"]:raise HTTPException(404,"Not configured")
+    import qrcode
+    out=io.BytesIO();qrcode.make(d["certificate_url"]).save(out,format="PNG")
+    return Response(out.getvalue(),media_type="image/png",headers={"Cache-Control":"no-store"})
+
+def official_policy_page(key,extra=""):
+    from html import escape
+    p=official_config()["policies"][key];ar,en=POLICIES[key][:2]
+    return HTMLResponse('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(ar)+'</title><style>body{font:16px/1.9 Arial;color:#111827;background:#f7f8fa;padding:16px}main{max-width:760px;margin:auto;background:white;padding:24px;border-radius:14px}p{white-space:pre-wrap}label{display:block;margin:12px 0}input{max-width:100%;padding:8px}button{padding:10px;background:#851f20;color:white;border:0;border-radius:8px}[hidden]{display:none!important}a{color:#851f20}</style><main><a href="/">Home / الرئيسية</a> <button id="official-language" type="button">AR | EN</button><h1 lang="ar">'+escape(ar)+'</h1><h1 lang="en" hidden>'+escape(en)+'</h1><p lang="ar">'+escape(p["ar"])+'</p><p lang="en" hidden>'+escape(p["en"])+'</p>'+extra+official_footer()+'</main><script src="/official-settings.js"></script>',headers={"Cache-Control":"no-store"})
+
+@app.get("/refund-policy")
+def refund_policy():return official_policy_page("refund")
+
+@app.get("/official-settings.js")
+def official_settings_asset():return Response(OFFICIAL_JS,media_type="application/javascript",headers={"Cache-Control":"no-store"})
+
+OFFICIAL_JS=r"""
+(()=>{
+const toggle=document.getElementById('official-language');
+function lang(){const en=localStorage.getItem('rukn-language')==='en';if(toggle){document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl'}for(const n of document.querySelectorAll('.official-footer [lang],main > [lang],main form [lang]'))n.hidden=n.lang!==(en?'en':'ar')}
+if(toggle)toggle.onclick=()=>{localStorage.setItem('rukn-language',localStorage.getItem('rukn-language')==='en'?'ar':'en');lang()};
+lang();if(!location.pathname.startsWith('/admin')){if(!toggle)new MutationObserver(lang).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});return}
+const dash=document.getElementById('admin-dashboard-box');if(!dash)return;
+const el=(tag,t)=>{const n=document.createElement(tag);if(t)n.textContent=t;return n};
+const button=(t)=>{const b=el('button',t);b.type='button';b.className='btn btn-outline btn-sm';return b};
+const tabs=el('div'),security=button('الأمان وتغيير كلمة المرور'),official=button('التوثيق والسياسات والدفع'),panel=el('section');panel.className='panel-card';panel.hidden=true;tabs.append(security,official);dash.prepend(tabs,panel);
+function sync(){tabs.hidden=typeof state==='undefined'||state.adminSession?.role!=='owner';if(tabs.hidden)panel.hidden=true}new MutationObserver(sync).observe(dash,{attributes:true,attributeFilter:['style']});sync();
+function field(label,value='',type='text'){const l=el('label',label),n=el(type==='textarea'?'textarea':'input');n.className='form-control';if(type!=='textarea')n.type=type;else n.rows=7;n.value=value;l.append(n);panel.append(l);return n}
+function submit(title,fn){const b=button(title),status=el('p');status.setAttribute('role','alert');b.onclick=async()=>{b.disabled=true;try{await fn();status.textContent='تم الحفظ'}catch(e){status.textContent=e.message;status.style.color='#991b1b'}finally{b.disabled=false}};panel.append(b,status)}
+async function open(title,fn){panel.hidden=false;panel.replaceChildren(el('h3',title));try{await fn()}catch(e){panel.append(el('p',e.message))}}
+security.onclick=()=>open('الأمان وتغيير كلمة المرور',async()=>{const c=await apiRequest('/api/admin/security');const u=field('اسم المستخدم الرقمي',c.username),p=field('كلمة المرور الحالية','','password'),n=field('كلمة المرور الجديدة (16 حرفاً على الأقل، أو فارغة)','','password');submit('حفظ وإعادة تسجيل الدخول',async()=>{await apiRequest('/api/admin/security',{method:'PUT',body:JSON.stringify({username:u.value,current_password:p.value,new_password:n.value})});location.replace('/admin')})});
+official.onclick=()=>open('التوثيق والسياسات والدفع',async()=>{const c=await apiRequest('/api/admin/official-settings'),d={},p={},prefs={};for(const [k,label] of Object.entries({cr:'السجل التجاري',vat:'الرقم الضريبي',address_ar:'العنوان الوطني بالعربية',address_en:'National address in English',verification_number:'رقم التوثيق',certificate_url:'رابط شهادة منصة الأعمال',phone:'خدمة العملاء',email:'البريد الرسمي',maps:'خرائط جوجل',bank:'البنك',beneficiary:'المستفيد',iban:'الآيبان التجاري'}))d[k]=field(label,c.details[k]);panel.append(el('p','خيارات الدفع التالية تفضيلات إعداد فقط؛ لا يتم تحصيل أي مبلغ قبل ربط بوابة معتمدة.'));
+for(const [k,label] of Object.entries({bank:'تحويل بنكي',mada:'مدى',applepay:'Apple Pay',visa:'Visa',tabby:'تابي',tamara:'تمارا'})){const l=el('label',label),n=el('input');n.type='checkbox';n.checked=!!c.payment_preferences[k];l.prepend(n);panel.append(l);prefs[k]=n}
+for(const [k,label] of Object.entries({privacy:'الخصوصية',terms:'الشروط',refund:'الاسترجاع والشكاوى',deletion:'حذف الحساب'})){panel.append(el('h4',label));p[k]={ar:field('العربية',c.policies[k].ar,'textarea'),en:field('English',c.policies[k].en,'textarea')}}
+submit('حفظ الإعدادات',async()=>{await apiRequest('/api/admin/official-settings',{method:'PUT',body:JSON.stringify({details:Object.fromEntries(Object.entries(d).map(([k,v])=>[k,v.value])),policies:Object.fromEntries(Object.entries(p).map(([k,v])=>[k,{ar:v.ar.value,en:v.en.value}])),payment_preferences:Object.fromEntries(Object.entries(prefs).map(([k,v])=>[k,v.checked]))})})})});
+})();
+"""
