@@ -33,7 +33,7 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 APP_ENV = os.environ.get("APP_ENV", "development").lower()
-RELEASE_VERSION = "2026.12.04-rc1"
+RELEASE_VERSION = "2026.12.06-mobile-ready"
 IS_PRODUCTION = APP_ENV == "production"
 SECRET_KEY = os.environ.get("SESSION_SECRET", "")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
@@ -300,6 +300,9 @@ def render_portal(admin: bool = False):
         html = re.sub(r'<button type="button" onclick="openAdminSection\(\)">الإدارة</button>', '', html, count=1)
     html = html.replace('width=device-width, initial-scale=1.0', 'width=device-width, initial-scale=1.0, user-scalable=yes, maximum-scale=5.0',1)
     if not admin:
+        html=html.replace("maximum-scale=5.0","maximum-scale=5.0, viewport-fit=cover",1)
+        html=html.replace("</head>", '<link rel="apple-touch-icon" href="/icons/192.png"><style>body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}.top-header{padding-top:env(safe-area-inset-top,0px)}.mobile-bottom-nav{padding-bottom:env(safe-area-inset-bottom,0px)}</style></head>',1)
+        html=html.replace("</footer>",'<nav style="padding:16px;text-align:center"><a href="/privacy">سياسة الخصوصية / Privacy</a> · <a href="/terms">شروط الاستخدام / Terms</a> · <a href="/account-deletion">حذف الحساب / Delete account</a></nav></footer>',1)
         html = html.replace("</head>", '<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#851f20"><style>:root{--ink-primary:#111827}</style></head>',1)
         schema={"@context":"https://schema.org","@type":"LocalBusiness","name":"شركة ركن الوسطى للخدمات والطباعة الرقمية","address":{"@type":"PostalAddress","addressLocality":"Riyadh","addressCountry":"SA"},"url":PUBLIC_BASE}
         html=html.replace("</head>",'<script type="application/ld+json">'+json.dumps(schema,ensure_ascii=False)+'</script></head>',1)
@@ -913,7 +916,7 @@ def sitemap():
 
 @app.get("/manifest.json")
 def manifest():
-    return JSONResponse({"id":"/","name":"شركة ركن الوسطى للخدمات والطباعة الرقمية","short_name":"ركن الوسطى","lang":"ar","dir":"rtl","start_url":"/","scope":"/","display":"standalone","background_color":"#ffffff","theme_color":"#851f20","icons":[{"src":"/portal-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]},media_type="application/manifest+json")
+    return JSONResponse({"id":"/","name":"شركة ركن الوسطى للخدمات والطباعة الرقمية","short_name":"ركن الوسطى","lang":"ar","dir":"rtl","start_url":"/","scope":"/","display":"standalone","orientation":"portrait-primary","background_color":"#ffffff","theme_color":"#851f20","icons":[{"src":f"/icons/{n}.png","sizes":f"{n}x{n}","type":"image/png","purpose":"any"} for n in APP_ICON_SIZES]+[{"src":"/icons/512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]},media_type="application/manifest+json")
 
 @app.get("/portal-icon.svg")
 def portal_icon():
@@ -1308,3 +1311,71 @@ async def loyalty_estimate(request:Request):
     # Preview valuation: 100 points = SAR 1. No debit until real checkout is approved.
     savings=min(Decimal(total),Decimal(points)/100).quantize(Decimal(".01")) if total is not None else None
     return {"balance":balance,"points":int(savings*100) if savings is not None else 0,"discount":str(savings) if savings is not None else None,"total":str(Decimal(total)-savings) if savings is not None else None,"binding":False,"redeemed":False,"liveCheckout":False}
+
+# Mobile distribution resources. Association is published only after the real
+# Play signing certificate and package identifier are configured.
+APP_ICON_SIZES=(72,96,128,144,152,192,384,512)
+
+@app.get("/icons/{size}.png")
+def app_icon_png(size:int):
+    if size not in APP_ICON_SIZES:raise HTTPException(404,"Unknown icon size")
+    from PIL import Image,ImageDraw
+    img=Image.new("RGB",(512,512),"#851f20")
+    d=ImageDraw.Draw(img)
+    # Geometric brand monogram R; kept inside the Android maskable safe zone.
+    d.rounded_rectangle((116,116,396,396),radius=42,outline="white",width=12)
+    d.line([(192,342),(192,170),(265,170)],fill="white",width=25,joint="curve")
+    d.arc((225,170,325,263),270,90,fill="white",width=25)
+    d.line([(265,250),(192,250)],fill="white",width=25)
+    d.line([(245,250),(326,342)],fill="white",width=25)
+    out=io.BytesIO()
+    img.resize((size,size),Image.Resampling.LANCZOS).save(out,"PNG")
+    return Response(out.getvalue(),media_type="image/png",headers={"Cache-Control":"public, max-age=86400"})
+
+@app.get("/.well-known/assetlinks.json")
+def android_assetlinks():
+    package=os.environ.get("ANDROID_PACKAGE_NAME","")
+    fingerprints=[x.strip().upper() for x in os.environ.get("ANDROID_SHA256_FINGERPRINTS","").split(",") if x.strip()]
+    if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)+",package) or not fingerprints or any(not re.fullmatch(r"(?:[0-9A-F]{2}:){31}[0-9A-F]{2}",x) for x in fingerprints):
+        return JSONResponse([],headers={"Cache-Control":"no-store"})
+    return JSONResponse([{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":package,"sha256_cert_fingerprints":fingerprints}}])
+
+def legal_page(title,arabic,english):
+    from html import escape
+    return HTMLResponse('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'</title><body style="font-family:Arial;line-height:1.8;max-width:760px;margin:24px auto;padding:16px"><a href="/">ركن الوسطى / Home</a><h1>'+escape(title)+'</h1><p>'+escape(arabic)+'</p><p dir="ltr" lang="en">'+escape(english)+'</p><p><a href="/privacy">Privacy / الخصوصية</a> · <a href="/terms">Terms / الشروط</a> · <a href="/account-deletion">Delete account / حذف الحساب</a></p></body></html>',headers={"Cache-Control":"no-store"})
+
+@app.get("/privacy")
+def privacy_page():
+    return legal_page("سياسة الخصوصية / Privacy policy","تستخدم شركة ركن الوسطى بيانات الاتصال والحساب وتفاصيل الطلب والملفات اللازمة لتقديم الخدمة ومتابعتها. لا ترسل كلمات المرور الحكومية أو البنكية أو رموز التحقق. لا تتاح معالجة المدفوعات الإلكترونية حالياً. يمكنك طلب حذف الحساب من صفحة حذف الحساب. تُراجع مدة الاحتفاظ بالسجلات المطلوبة نظامياً قبل الإطلاق التجاري.","Rukn Alwasata uses account, contact, order and attachment data to process and track services. Never submit government or bank credentials or verification codes. Online payments are not currently available. Account deletion is available from the deletion page. Statutory record retention must be reviewed before commercial launch.")
+
+@app.get("/terms")
+def terms_page():
+    return legal_page("شروط الاستخدام / Terms of use","نقدم خدمات الطباعة والمساندة والإرشاد ولا نمثل جهة حكومية. يخضع الطلب لمراجعة السعر والنطاق قبل بدء التنفيذ. لا يتم تحصيل مبلغ إلكترونياً حالياً. لا ترسل محتوى غير مصرح لك بمشاركته.","We provide printing and guidance services and do not represent government agencies. Scope and price are reviewed before work begins. Online payment is currently unavailable. Submit only content you are authorised to share.")
+
+@app.get("/account-deletion")
+def account_deletion_page():
+    return HTMLResponse("""<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>حذف الحساب</title><body style="font-family:Arial;line-height:1.8;max-width:650px;margin:24px auto;padding:16px"><a href="/">الرئيسية / Home</a><h1>حذف الحساب / Delete account</h1><p>حذف الحساب يزيل بيانات تسجيل الدخول والجلسات والنقاط، ويزيل ربط الطلبات بالحساب. تبقى سجلات الطلبات منفصلة لمراجعة الالتزامات النظامية. العملية لا يمكن التراجع عنها.</p><p dir="ltr">Deletion removes login details, sessions and loyalty points and disconnects orders from the account. Order records remain separately for legal retention review. This cannot be undone.</p><form method="post" action="/account-deletion"><label>البريد أو معرف الحساب / Login <input name="login" required autocomplete="username"></label><p><label>كلمة المرور / Password <input name="password" type="password" required autocomplete="current-password"></label></p><label><input type="checkbox" name="confirm" value="yes" required> أوافق على الحذف النهائي / Confirm permanent deletion</label><p><button type="submit">حذف حسابي / Delete my account</button></p></form></body></html>""",headers={"Cache-Control":"no-store"})
+
+@app.post("/account-deletion")
+async def delete_customer_account(request:Request,login:str=Form(...),password:str=Form(...),confirm:str=Form(...)):
+    rate_limit(request,"account-deletion",5,900)
+    if confirm!="yes" or not 12<=len(password)<=256:raise HTTPException(422,"Confirmation required")
+    login=customer_login_value(login)
+    with db() as con:
+        con.execute("BEGIN IMMEDIATE")
+        row=con.execute("SELECT * FROM customers WHERE login=?",(login,)).fetchone()
+        stored=row["password"] if row else password_hash("dummy","0"*32)
+        if not hmac.compare_digest(password_hash(password,stored.split(":")[0]),stored) or not row:raise HTTPException(401,"Invalid credentials / بيانات الدخول غير صحيحة")
+        cid=row["id"]
+        state_row=con.execute("SELECT body FROM app_state WHERE id=1").fetchone()
+        if state_row:
+            state=json.loads(state_row["body"])
+            for order in state.get("orders",[]):
+                if order.get("customerId")==cid:order["customerId"]=None
+            con.execute("UPDATE app_state SET body=? WHERE id=1",(json.dumps(state,ensure_ascii=False),))
+        con.execute("DELETE FROM loyalty_redemptions WHERE customer_id=?",(cid,))
+        con.execute("DELETE FROM loyalty_wallet WHERE customer_id=?",(cid,))
+        con.execute("DELETE FROM customer_sessions WHERE customer_id=?",(cid,))
+        con.execute("DELETE FROM customers WHERE id=?",(cid,))
+    request.session.pop("customer_session",None)
+    return legal_page("تم حذف الحساب / Account deleted","تم حذف بيانات حسابك وفصل الطلبات عنه.","Your account data was deleted and orders were disconnected.")
