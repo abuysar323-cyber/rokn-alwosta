@@ -64,3 +64,41 @@ def test_extensions():
         assert c.get("/preview-features.js").status_code==200
         assert c.post("/api/admin/logout",json={}).status_code==200
         assert c.get("/api/admin/features").status_code==401
+
+def test_atomic_loyalty_and_print_assets(monkeypatch):
+    import app as module
+    import json
+    monkeypatch.setattr(module,"ALLOW_TEST_ORDERS",True)
+    with TestClient(app) as c:
+        assert c.get("/print-tools.js").status_code==200
+        js=c.get("/print-tools.js").text
+        assert "pdfjs-dist" in js and "pdf-lib" in js
+        assert "rukn-language" in js and "document.documentElement.dir" in js
+        assert '/print-tools.js' in c.get("/").text
+        assert c.post("/api/customer/register",json={"login":"loyalty@example.invalid","password":"isolated-customer-password","consent":True}).status_code==200
+        with db() as conn:
+            cid=conn.execute("SELECT id FROM customers WHERE login=?",("loyalty@example.invalid",)).fetchone()[0]
+            conn.execute("INSERT INTO loyalty_wallet VALUES(?,?)",(cid,1000))
+        update_state(lambda s:s["services"].append({"id":"loyalty-test","enabled":True,"price":"100","title":"Printing","category":"printing"}))
+        items=[{"kind":"service","id":"loyalty-test"}]
+        r=c.post("/api/cart/loyalty-estimate",json={"items":items,"points":200})
+        assert r.status_code==200,r.text
+        assert r.json()["total"]=="98.00"
+        assert c.get("/api/customer/loyalty").json()["points"]==1000
+        data={"name":"Test customer","mobile":"0501234567","services_summary":"Printing","details":"Isolated test","department":"printing","consent":"yes","cart_items":json.dumps(items),"loyalty_points":"200","idempotency_key":"test-loyalty-key-0001"}
+        r=c.post("/api/orders",data=data)
+        assert r.status_code==200,r.text
+        ref=r.json()["order"]["ref"]
+        assert c.get("/api/customer/loyalty").json()["points"]==800
+        r=c.post("/api/orders",data=data)
+        assert r.status_code==200 and r.json()["order"]["ref"]==ref
+        assert c.get("/api/customer/loyalty").json()["points"]==800
+        assert c.post("/api/orders",data={**data,"details":"Changed request"}).status_code==409
+        assert c.post("/api/orders",data={**data,"loyalty_points":"900","idempotency_key":"test-loyalty-key-0002"}).status_code==422
+        assert c.get("/api/customer/loyalty").json()["points"]==800
+        with db() as conn:
+            assert conn.execute("SELECT COUNT(*) FROM loyalty_redemptions WHERE customer_id=?",(cid,)).fetchone()[0]==1
+        assert sum(o["ref"]==ref for o in module.get_state()["orders"])==1
+        monkeypatch.setattr(module,"ALLOW_TEST_ORDERS",False)
+        assert c.post("/api/orders",data=data).status_code==503
+        assert c.get("/api/customer/loyalty").json()["points"]==800
