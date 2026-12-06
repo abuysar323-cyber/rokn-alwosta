@@ -94,8 +94,25 @@ def get_state() -> dict[str, Any] | None:
     return json.loads(row["body"]) if row else None
 
 
+with db() as con:
+    con.execute("CREATE TABLE IF NOT EXISTS owner_security (id INTEGER PRIMARY KEY CHECK(id=1), username TEXT NOT NULL, password_hash TEXT NOT NULL, version TEXT NOT NULL)")
+
+def owner_security(con=None):
+    if con is None:
+        with db() as c:return owner_security(c)
+    row=con.execute("SELECT * FROM owner_security WHERE id=1").fetchone()
+    return dict(row) if row else {"username":os.environ.get("ADMIN_USERNAME","7112959300"),"password_hash":"","version":""}
+
+def owner_password_valid(password,security):
+    stored=security["password_hash"]
+    if stored:return hmac.compare_digest(password_hash(password,stored.split(":")[0]),stored)
+    return hmac.compare_digest(password.encode(),ADMIN_PASSWORD.encode())
+
 def auth_version():
-    return hmac.new(SECRET_KEY.encode(), (ADMIN_EMAIL+"\0"+ADMIN_PASSWORD).encode(), hashlib.sha256).hexdigest()
+    sec=owner_security()
+    base=ADMIN_EMAIL+"\0"+ADMIN_PASSWORD
+    if sec["version"]:base+="\0"+sec["version"]
+    return hmac.new(SECRET_KEY.encode(),base.encode(),hashlib.sha256).hexdigest()
 
 PERMS = {"orders_assigned", "orders_all", "quote", "status", "assign", "notes", "documents", "staff_manage"}
 DEPTS = {"printing", "student", "government", "stationery"}
@@ -272,7 +289,7 @@ async def security_headers(request: Request, call_next):
     return response
 
 
-def render_portal(admin: bool = False):
+def render_portal(admin: bool = False, request: Request = None):
     # Separate server-rendered page layouts; keep shared DOM for legacy JS.
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     if admin:
@@ -304,7 +321,7 @@ def render_portal(admin: bool = False):
         html=html.replace("</head>", '<link rel="apple-touch-icon" href="/icons/192.png"><style>body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}.top-header{padding-top:env(safe-area-inset-top,0px)}.mobile-bottom-nav{padding-bottom:env(safe-area-inset-bottom,0px)}</style></head>',1)
         html=html.replace("</footer>",'<nav style="padding:16px;text-align:center"><a href="/privacy">سياسة الخصوصية / Privacy</a> · <a href="/terms">شروط الاستخدام / Terms</a> · <a href="/account-deletion">حذف الحساب / Delete account</a></nav></footer>',1)
         html = html.replace("</head>", '<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#851f20"><style>:root{--ink-primary:#111827}</style></head>',1)
-        schema={"@context":"https://schema.org","@type":"LocalBusiness","name":"شركة ركن الوسطى للخدمات والطباعة الرقمية","address":{"@type":"PostalAddress","addressLocality":"Riyadh","addressCountry":"SA"},"url":PUBLIC_BASE}
+        schema={"@context":"https://schema.org","@type":"LocalBusiness","name":"شركة ركن الوسطى للخدمات والطباعة الرقمية","address":{"@type":"PostalAddress","addressLocality":"Riyadh","addressCountry":"SA"},"url":site_origin(request)}
         html=html.replace("</head>",'<script type="application/ld+json">'+json.dumps(schema,ensure_ascii=False)+'</script></head>',1)
     html=html.replace('location.pathname!=="/admin"','!location.pathname.startsWith("/admin")').replace('location.pathname === "/admin"','location.pathname.startsWith("/admin")')
     html=html.replace('payload.append("cart_items",JSON.stringify(state.cart.map(x=>x.pricing)));','payload.append("cart_items",JSON.stringify(state.cart.map(x=>x.pricing))); const lp=window.ruknLoyaltyPoints||0; if(lp){payload.append("loyalty_points",String(lp)); const sig=JSON.stringify([lp,state.cart,fullName,mobile,details,selectedSrv,document.getElementById("order-department").value,document.getElementById("order-payment").value]); if(window.ruknOrderSignature!==sig){window.ruknOrderSignature=sig;window.ruknOrderKey=crypto.randomUUID();} payload.append("idempotency_key",window.ruknOrderKey); }',1)
@@ -312,14 +329,15 @@ def render_portal(admin: bool = False):
     html=html.replace('categoryLabel: catMap[cat],','categoryLabel: document.getElementById("adm-srv-cat").selectedOptions[0].textContent,',1)
     assets='<script src="/portal-config.js"></script><script src="/preview-features.js"></script>'
     if not admin:assets+='<script src="/print-tools.js"></script>'
-    html=html.replace("</body>",assets+"</body>",1)
+    html=html.replace("</body>",assets+'<script src="/official-settings.js"></script></body>',1)
     html=html.replace("</head>","<style>\n:root{--ink-primary:#111827;--ink-secondary:#374151;--ink-muted:#4b5563}\nbody{color:#111827;overflow-wrap:anywhere}\ninput,textarea,select{max-width:100%;color:#111827}\nbutton,a,input,select,textarea{touch-action:manipulation}\nbutton:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #a05a21;outline-offset:3px}\n.service-card,.panel-card,.admin-shell,.header-actions{min-width:0}\n.service-card,.panel-card{overflow-wrap:anywhere}\n.table-wrap{overflow-x:auto;max-width:100%}\n.header-actions{flex-wrap:wrap;gap:8px}\n.rukn-chat-launcher{position:fixed;inset-inline-end:16px;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:45;border-radius:999px;min-height:44px;max-width:calc(100vw - 32px);box-shadow:0 4px 16px #11182725}\n@media(max-width:900px){.rukn-chat-launcher{bottom:calc(100px + env(safe-area-inset-bottom,0px))}}\n@media(max-width:640px){.admin-page #admin-login-box{padding:16px}.admin-page .container{max-width:100%}.panel-card{padding:14px}.header-actions .btn{white-space:normal}.service-card .btn{min-height:44px}input,textarea,select{font-size:16px}.admin-page .admin-shell{overflow-x:auto}}\n</style>"+"</head>",1)
+    if not admin:html=html.replace("</footer>",official_footer()+"</footer>",1)
     return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/", response_class=HTMLResponse)
-def home():
-    return render_portal()
+def home(request:Request):
+    return render_portal(request=request)
 
 
 def admin_login_page(error="", status=200):
@@ -328,13 +346,13 @@ def admin_login_page(error="", status=200):
     hidden="" if message else " hidden"
     return HTMLResponse("""<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=yes,maximum-scale=5"><title>غرفة الإدارة | ركن الوسطى</title><style>
     *{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f6f7f9;color:#111827;line-height:1.7}header{background:white;padding:18px;border-bottom:1px solid #ddd;color:#851f20;font-weight:bold}main{max-width:460px;margin:48px auto;padding:24px;background:white;border:1px solid #ddd;border-radius:16px}label{display:block;margin-top:12px}input,button{width:100%;font:inherit;padding:12px;border:1px solid #aaa;border-radius:8px}button{background:#851f20;color:white;border:0;margin-top:20px;cursor:pointer}button:disabled{opacity:.7}#login-error{background:#fef2f2;color:#991b1b;border:1px solid #fca5a5;padding:12px;border-radius:8px}a{color:#851f20} [hidden]{display:none!important}@media(max-width:500px){main{margin:24px 16px}}
-    </style></head><body><header>شركة ركن الوسطى للخدمات والطباعة الرقمية</header><main><h1>غرفة الإدارة</h1><p>تسجيل دخول المالك والموظفين</p><div id="login-error" role="alert" aria-live="assertive" """+hidden+""">"""+message+"""</div><form id="admin-login-form" method="post" action="/admin/sign-in"><label for="admin-email-input">البريد الإلكتروني</label><input id="admin-email-input" name="email" type="email" autocomplete="username" required maxlength="254"><label for="admin-passcode-input">كلمة المرور</label><input id="admin-passcode-input" name="password" type="password" autocomplete="current-password" required maxlength="256"><button id="admin-login-submit" type="submit">دخول لوحة الإدارة</button></form><p><a href="/">موقع العملاء</a></p></main><script src="/admin-login.js?v=3"></script></body></html>""",status_code=status,headers={"Cache-Control":"no-store"})
+    </style></head><body><header>شركة ركن الوسطى للخدمات والطباعة الرقمية</header><main><h1>غرفة الإدارة</h1><p>تسجيل دخول المالك والموظفين</p><div id="login-error" role="alert" aria-live="assertive" """+hidden+""">"""+message+"""</div><form id="admin-login-form" method="post" action="/admin/sign-in"><label for="admin-email-input">اسم المستخدم الرقمي أو البريد الإلكتروني</label><input id="admin-email-input" name="email" type="text" autocomplete="username" required maxlength="254"><label for="admin-passcode-input">كلمة المرور</label><input id="admin-passcode-input" name="password" type="password" autocomplete="current-password" required maxlength="256"><button id="admin-login-submit" type="submit">دخول لوحة الإدارة</button></form><p><a href="/">موقع العملاء</a></p></main><script src="/admin-login.js?v=3"></script></body></html>""",status_code=status,headers={"Cache-Control":"no-store"})
 
 @app.get("/admin", response_class=HTMLResponse)
 def admin_page(request:Request):
     try:actor(request)
     except HTTPException:return admin_login_page()
-    return render_portal(admin=True)
+    return render_portal(admin=True,request=request)
 
 @app.post("/admin/sign-in")
 async def admin_native_login(request:Request):
@@ -494,7 +512,9 @@ async def admin_login(request: Request):
     if not isinstance(body,dict):raise HTTPException(400,"بيانات الدخول غير صالحة.")
     supplied = str(body.get("password", ""))[:256]
     email = str(body.get("email", "")).strip().lower()[:254]
-    if not (hmac.compare_digest(supplied.encode(), ADMIN_PASSWORD.encode()) & hmac.compare_digest(email.encode(), ADMIN_EMAIL.encode())):
+    security=owner_security()
+    owner_name=hmac.compare_digest(email.encode(),ADMIN_EMAIL.encode()) or hmac.compare_digest(email.encode(),security["username"].encode())
+    if not (owner_name and owner_password_valid(supplied,security)):
         with db() as con:
             con.execute('BEGIN IMMEDIATE')
             row=con.execute('SELECT * FROM team WHERE email=? AND active=1',(email,)).fetchone()
@@ -833,7 +853,10 @@ async def save_team(request:Request):
 from fastapi.responses import Response, PlainTextResponse
 from xml.sax.saxutils import escape as xml_escape
 
-PUBLIC_BASE = "https://web-preview-f26ff92c.up.railway.app"
+def site_origin(request:Request):
+    host=request.url.netloc
+    if not re.fullmatch(r"[A-Za-z0-9.-]+(?::[0-9]{1,5})?",host):raise HTTPException(400,"Invalid host")
+    return ("https" if IS_PRODUCTION else request.url.scheme)+"://"+host
 CATEGORY_DEFAULTS = [
     {"id":"printing","ar":"الطباعة الرقمية","en":"Digital printing"},
     {"id":"student","ar":"الخدمات الطلابية","en":"Student services"},
@@ -892,7 +915,7 @@ async def save_portal_config(request: Request):
     return result
 
 @app.get("/api/bot-directory")
-def bot_directory():
+def bot_directory(request:Request):
     config=portal_config()
     catalog_data=catalog().get("catalog") or {}
     services=catalog_data.get("services",[])
@@ -905,15 +928,15 @@ def bot_directory():
     for c in config["categories"]:
         lines.append(c["ar"]+" / "+c["en"])
         lines.extend("- "+str(s.get("title",""))+" — "+str(s.get("price") or "عرض سعر") for s in services if s.get("category")==c["id"])
-    return {"name":"شركة ركن الوسطى للخدمات والطباعة الرقمية","city":"Riyadh","categories":config["categories"],"services":services,"contacts":contacts,"customerService":support,"publicTeam":public_features()["specialists"],"text":"\n".join(lines),"liveCheckout":False}
+    return {"name":"شركة ركن الوسطى للخدمات والطباعة الرقمية","city":"Riyadh","website":site_origin(request),"directoryUrl":site_origin(request)+"/api/bot-directory","categories":config["categories"],"services":services,"contacts":contacts,"customerService":support,"publicTeam":public_features()["specialists"],"text":"\n".join(lines),"liveCheckout":False}
 
 @app.get("/robots.txt")
-def robots():
-    return PlainTextResponse("User-agent: *\nDisallow: /\nSitemap: "+PUBLIC_BASE+"/sitemap.xml\n")
+def robots(request:Request):
+    return PlainTextResponse("User-agent: *\nDisallow: /\nSitemap: "+site_origin(request)+"/sitemap.xml\n")
 
 @app.get("/sitemap.xml")
-def sitemap():
-    return Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+xml_escape(PUBLIC_BASE+"/")+'</loc></url></urlset>',media_type="application/xml")
+def sitemap(request:Request):
+    return Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+xml_escape(site_origin(request)+"/")+'</loc></url></urlset>',media_type="application/xml")
 
 @app.get("/manifest.json")
 def manifest():
@@ -926,17 +949,17 @@ def portal_icon():
 @app.get("/sw.js")
 def service_worker():
     # Network-only: never cache private pages, sessions, orders or attachments.
-    return Response("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())await caches.delete(k);await self.clients.claim()})()));/* network-only v3: no fetch interception */",media_type="application/javascript",headers={"Cache-Control":"no-store"})
+    return Response("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())await caches.delete(k);await self.clients.claim()})()));/* network-only v5: no fetch interception */",media_type="application/javascript",headers={"Cache-Control":"no-store"})
 
 @app.get("/admin/categories")
 def categories_page(request:Request):
     try:actor(request)
     except HTTPException:return RedirectResponse("/admin",status_code=303)
-    return render_portal(admin=True)
+    return render_portal(admin=True,request=request)
 
 @app.get("/track")
-def tracking_page():
-    return render_portal()
+def tracking_page(request:Request):
+    return render_portal(request=request)
 
 @app.get("/portal-config.js")
 def portal_config_script():
@@ -1150,7 +1173,7 @@ async def tracked_receipt(request:Request):
 @app.get("/api/admin/branch-qr/{index}")
 def branch_qr(index:int,request:Request):
     require_admin(request)
-    branches=[{"name":"Website","url":PUBLIC_BASE}]+feature_config()["branches"]
+    branches=[{"name":"Website","url":site_origin(request)}]+feature_config()["branches"]
     if not 0<=index<len(branches):raise HTTPException(404,"Unknown branch")
     import qrcode
     out=io.BytesIO()
@@ -1380,3 +1403,27 @@ async def delete_customer_account(request:Request,login:str=Form(...),password:s
         con.execute("DELETE FROM customers WHERE id=?",(cid,))
     request.session.pop("customer_session",None)
     return legal_page("تم حذف الحساب / Account deleted","تم حذف بيانات حسابك وفصل الطلبات عنه.","Your account data was deleted and orders were disconnected.")
+
+@app.get("/api/admin/security")
+def get_owner_security(request:Request):
+    require_admin(request)
+    return {"username":owner_security()["username"],"email":ADMIN_EMAIL}
+
+@app.put("/api/admin/security")
+async def change_owner_security(request:Request):
+    require_admin(request)
+    rate_limit(request,"owner-security",5,900)
+    body=await request.json()
+    if not isinstance(body,dict):raise HTTPException(422,"Invalid settings")
+    username=body.get("username")
+    current=body.get("current_password")
+    new=body.get("new_password","")
+    if not isinstance(username,str) or not re.fullmatch(r"[0-9]{6,20}",username) or not isinstance(current,str) or len(current)>256 or not isinstance(new,str) or (new and not 16<=len(new)<=256):raise HTTPException(422,"Numeric username and a new password of at least 16 characters required")
+    with db() as con:
+        con.execute("BEGIN IMMEDIATE")
+        sec=owner_security(con)
+        if not owner_password_valid(current,sec):raise HTTPException(401,"كلمة المرور الحالية غير صحيحة")
+        stored=password_hash(new) if new else sec["password_hash"]
+        con.execute("INSERT INTO owner_security VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET username=excluded.username,password_hash=excluded.password_hash,version=excluded.version",(username,stored,secrets.token_hex(32)))
+    request.session.clear()
+    return {"ok":True,"reauthenticate":True}
