@@ -3,7 +3,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 APP_ENV=production RUKN_DATA_DI
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY app.py index.html account.html account.js maintenance.py ./
+COPY app.py index.html account.html account.js maintenance.py test_preview_features.py ./
+RUN pip install --no-cache-dir pytest httpx && python -m pytest -q test_preview_features.py && pip uninstall -y pytest httpx
 RUN apt-get update && apt-get install -y --no-install-recommends gosu && rm -rf /var/lib/apt/lists/*
 RUN mkdir -p /data/private_uploads && useradd --create-home --uid 10001 appuser && chown -R appuser:appuser /app /data
 USER root
