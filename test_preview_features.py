@@ -122,3 +122,36 @@ def test_admin_login_fallback_and_errors():
         assert c.post("/api/admin/logout",json={}).status_code==200
         assert not c.get("/api/admin/session").json()["authenticated"]
         assert "caches.delete" in c.get("/sw.js").text
+
+def test_mobile_release_resources(monkeypatch):
+    import app as module
+    with TestClient(app) as c:
+        manifest=c.get("/manifest.json").json()
+        assert manifest["display"]=="standalone"
+        assert manifest["orientation"]=="portrait-primary"
+        assert manifest["name"]=="شركة ركن الوسطى للخدمات والطباعة الرقمية"
+        for n in (72,96,128,144,152,192,384,512):
+            r=c.get(f"/icons/{n}.png")
+            assert r.status_code==200
+            assert Image.open(io.BytesIO(r.content)).size==(n,n)
+        assert c.get("/icons/42.png").status_code==404
+        monkeypatch.delenv("ANDROID_PACKAGE_NAME",raising=False)
+        assert c.get("/.well-known/assetlinks.json").json()==[]
+        monkeypatch.setenv("ANDROID_PACKAGE_NAME","sa.example.rukn")
+        monkeypatch.setenv("ANDROID_SHA256_FINGERPRINTS",":".join(["AA"]*32))
+        assert c.get("/.well-known/assetlinks.json").json()[0]["target"]["package_name"]=="sa.example.rukn"
+        for path in ("/privacy","/terms","/account-deletion"):
+            assert c.get(path).status_code==200
+            assert path in c.get("/").text
+        assert "viewport-fit=cover" in c.get("/").text
+        monkeypatch.setattr(module,"ALLOW_TEST_ORDERS",True)
+        login="deletion-test@example.invalid"
+        password="isolated-deletion-password"
+        assert c.post("/api/customer/register",json={"login":login,"password":password,"consent":True}).status_code==200
+        assert c.post("/account-deletion",data={"login":login,"password":"incorrect-password","confirm":"yes"}).status_code==401
+        assert c.get("/api/customer/session").status_code==200
+        assert c.post("/account-deletion",data={"login":login,"password":password,"confirm":"yes"}).status_code==200
+        assert c.get("/api/customer/session").status_code==401
+        with db() as conn:
+            assert conn.execute("SELECT COUNT(*) FROM customers WHERE login=?",(login,)).fetchone()[0]==0
+        assert c.get("/healthz").json()["liveCheckout"] is False
