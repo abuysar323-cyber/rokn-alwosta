@@ -155,3 +155,35 @@ def test_mobile_release_resources(monkeypatch):
         with db() as conn:
             assert conn.execute("SELECT COUNT(*) FROM customers WHERE login=?",(login,)).fetchone()[0]==0
         assert c.get("/healthz").json()["liveCheckout"] is False
+
+def test_official_config_and_owner_security(monkeypatch):
+    import app as module
+    monkeypatch.setenv("ADMIN_USERNAME","1234567890")
+    with db() as con:
+        con.execute("DELETE FROM rate_hits WHERE bucket='login'")
+    with TestClient(app,base_url="https://custom.example") as c:
+        assert c.get("/api/admin/security").status_code==401
+        assert c.get("/api/admin/official-settings").status_code==401
+        assert c.post("/api/admin/login",json={"email":"1234567890","password":os.environ["ADMIN_PASSWORD"]}).status_code==200
+        assert c.get("/api/admin/security").json()["username"]=="1234567890"
+        cfg=c.get("/api/admin/official-settings").json()
+        cfg["details"]["certificate_url"]="https://bad.example/certificate"
+        assert c.put("/api/admin/official-settings",json=cfg).status_code==422
+        cfg["details"]["certificate_url"]="https://business.sa/certificate/example"
+        cfg["details"]["verification_number"]="test-reference"
+        cfg["details"]["cr"]="1234567890"
+        cfg["policies"]["refund"]["en"]="Test refund policy"
+        assert c.put("/api/admin/official-settings",json=cfg).status_code==200
+        assert "Test refund policy" in c.get("/refund-policy").text
+        assert "/refund-policy" in c.get("/").text
+        assert c.get("/verification-qr.png").headers["content-type"]=="image/png"
+        assert "https://custom.example" in c.get("/sitemap.xml").text
+        assert "https://custom.example" in c.get("/robots.txt").text
+        assert c.get("/api/bot-directory").json()["directoryUrl"]=="https://custom.example/api/bot-directory"
+        assert c.get("/healthz").json()["liveCheckout"] is False
+        assert c.put("/api/admin/security",json={"username":"1234567891","current_password":"wrong","new_password":"long-isolated-password"}).status_code==401
+        assert c.put("/api/admin/security",json={"username":"1234567891","current_password":os.environ["ADMIN_PASSWORD"],"new_password":"long-isolated-password"}).status_code==200
+        assert not c.get("/api/admin/session").json()["authenticated"]
+        assert c.post("/api/admin/login",json={"email":"1234567891","password":os.environ["ADMIN_PASSWORD"]}).status_code==401
+        assert c.post("/api/admin/login",json={"email":"1234567891","password":"long-isolated-password"}).status_code==200
+        assert c.get("/api/admin/security").json()["username"]=="1234567891"
